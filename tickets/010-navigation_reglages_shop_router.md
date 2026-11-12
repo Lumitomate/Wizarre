@@ -37,3 +37,5 @@ des @export, là où un agent qui touche au routage la lit) :
 
 ## Résultat
 - Note ajoutée en tête de `scripts/shop_router.gd`, au-dessus des @export, nommant explicitement le piège (Paramètres du projet → Autoload ne montre jamais ces réglages).
+
+Issue GitHub : #11

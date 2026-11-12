@@ -40,3 +40,5 @@ de sortie. Vérifier que le job remonte bien les sorties en cas d'échec
 - `.github/workflows/tests.yml` lance désormais `tests/parallel.sh` (4 workers).
 - `tests/parallel.sh` respecte `` (requis en CI où le binaire est `/tmp/Godot_…`) avec repli sur `godot` en local.
 - `docs/agents/checks.md` mis à jour : CI et local racontent la même histoire (parallèle des deux côtés).
+
+Issue GitHub : #12

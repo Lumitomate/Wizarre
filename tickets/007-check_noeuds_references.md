@@ -56,3 +56,5 @@ lance `tests/test_*.tscn`) : aucune modification du workflow.
 - `tests/test_noeuds_references.tscn` existe et couvre les 10 couples scène/script du magasin.
 - Vérification du vérificateur : fixture intégrée (`` ok, `` doit déclencher exactement 1 erreur, chemin imbriqué ignoré).
 - Vérification négative bout en bout effectuée ; suite complète : RESULT: PASS (57 tests).
+
+Issue GitHub : #8

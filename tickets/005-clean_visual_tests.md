@@ -45,3 +45,5 @@ Suppression directe ou déplacement vers `archive/` ?
 ## Résultat (décision propriétaire)
 - Les 9 scènes `_check_*` / `_preview_*` sont CONSERVÉES telles quelles : ce sont des outils d'inspection visuelle utiles, la CI ne les lance pas.
 - Aucun fichier supprimé ni déplacé.
+
+Issue GitHub : #6

@@ -46,3 +46,5 @@ Une ligne : le contenu vit dans le doc, pas dans CLAUDE.md.
 ## Résultat
 - `docs/agents/recuperation-perdue.md` existe (ordre de recherche + commandes).
 - Pointeur « Travail perdu » présent dans `CLAUDE.md`.
+
+Issue GitHub : #9

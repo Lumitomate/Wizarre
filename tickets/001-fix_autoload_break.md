@@ -27,3 +27,4 @@ Le commit `b6cae70` a renommé un fichier de configuration de base (`global_info
 1. Changer `GlobalInfo` en `Run` partout dans le projet
 2. Ou revert le commit si c'est plus simple
 3. Lancer `godot --headless tests/test_parcours.tscn` pour valider
+Issue GitHub : #1

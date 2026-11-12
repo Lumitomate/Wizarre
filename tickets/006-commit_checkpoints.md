@@ -32,3 +32,5 @@ CLAUDE.md pointe déjà vers `docs/agents/checks.md`.
 
 ## Résultat
 - La règle « Un jalon validé = un commit » figure en fin de `docs/agents/checks.md`. Aucune duplication dans `CLAUDE.md`.
+
+Issue GitHub : #7

@@ -44,3 +44,5 @@ La session `/retro` a ajouté de nombreux nouveaux fichiers et systèmes (boss, 
 ## Résultat final
 - Vérification visuelle fenêtrée du placement des cabines dans les couloirs de l'intro 3-4 joueurs : FAITE par le propriétaire, rien à signaler.
 - Les deux points du ticket sont donc clos.
+
+Issue GitHub : #3

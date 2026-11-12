@@ -23,3 +23,5 @@ Il faut vérifier que toutes les scènes qui stockent ces locations en entier (i
 1. Rechercher toutes les occurrences de `Location` dans le projet
 2. Vérifier que les nouvelles valeurs sont présentes dans les scènes
 3. S'assurer que les transitions (boss, shop) utilisent les bonnes valeurs
+
+Issue GitHub : #5

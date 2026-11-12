@@ -25,3 +25,5 @@ document dédié `docs/agents/cabine.md`) vers `bubble2.tscn` et
 
 ## Résultat
 - Document créé : `docs/agents/cabine.md` — structure des nœuds de `bubble_cabine.tscn` + `cabin.gd`, nommage scène ↔ script, renvoi croisé avec l'entrée Cabin de `CONTEXT.md`.
+
+Issue GitHub : #2

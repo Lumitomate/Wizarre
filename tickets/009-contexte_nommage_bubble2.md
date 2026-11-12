@@ -38,3 +38,5 @@ Une note de quelques lignes dans `CONTEXT.md` (le glossaire du projet),
 ## Résultat
 - La note de nommage est dans l'entrée **Cabin** de `CONTEXT.md`.
 - Renvoi croisé ajouté : la structure détaillée vit dans `docs/agents/cabine.md` (livrable du ticket 001-navigation).
+
+Issue GitHub : #10

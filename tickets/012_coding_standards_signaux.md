@@ -58,3 +58,5 @@ existantes (bug réel → règle de revue → exemples canoniques) :
 
 ## Résultat
 - Règle 4 ajoutée à `CODING_STANDARDS.md` avec les exemples canoniques (`shop.gd::_coordonner_types_objets`, commit `12c0dd0`, `tests/test_shop_classique.gd`) et le complément sur l'arité de `connect()`.
+
+Issue GitHub : #13

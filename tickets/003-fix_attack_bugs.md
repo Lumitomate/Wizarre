@@ -43,3 +43,5 @@ Plusieurs scripts d'attaque ont été modifiés lors de la session `/retro`. Deu
 1. Relancer les tests d'attaque spécifiques (`test_p1_dash.tscn`, `test_p3_fire_contact.tscn`, etc.)
 2. Vérifier que `attack_tier` est correctement assigné dans tous les `setup_spawn`
 3. S'assurer que le système anti-double-coup ne se déclenche pas prématurément
+
+Issue GitHub : #4

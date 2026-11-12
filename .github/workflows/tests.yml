@@ -31,24 +31,11 @@ jobs:
           fi
           echo "OK : aucun « * COLOR »"
 
-      - name: Run headless tests
-        run: |
-          # Chaque test est une scène qui se ferme elle-même avec un code
-          # de sortie : 0 = tout passe, 1 = au moins une assertion en
-          # échec. timeout 120 évite qu'un test bloqué fige le job.
-          echec=0
-          for test in tests/test_*.tscn; do
-            echo "=== $test"
-            if timeout 120 "$GODOT" --headless "$test" > /tmp/sortie_test.txt 2>&1; then
-              if grep -q "RESULT: FAIL" /tmp/sortie_test.txt; then
-                echo "::error::Échecs d'assertion dans $test"
-                grep "FAIL" /tmp/sortie_test.txt
-                echec=1
-              fi
-            else
-              echo "::error::Crash ou timeout dans $test"
-              tail -30 /tmp/sortie_test.txt
-              echec=1
-            fi
-          done
-          exit $echec
+      - name: Run headless tests (parallel, same contract as local)
+        # Même boucle que le local : tests/parallel.sh (4 workers par
+        # défaut). Chaque test est une scène qui se ferme elle-même avec
+        # un code de sortie : 0 = tout passe, 1 = au moins une assertion
+        # en échec ; timeout 120 évite qu'un test bloqué fige le job.
+        # Le script imprime les lignes ÉCHEC et sort avec le code du
+        # nombre d'échecs.
+        run: tests/parallel.sh

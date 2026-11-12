@@ -1,6 +1,6 @@
 # Ticket 011 — CI : exécuter les tests en parallèle, comme le local
 
-## Statut : ready-for-agent
+## Statut : fixed
 
 ## Priorité : moyenne
 
@@ -35,3 +35,8 @@ de sortie. Vérifier que le job remonte bien les sorties en cas d'échec
 - `docs/agents/checks.md` et le workflow racontent la même histoire
   (parallel des deux côtés, ou séquentiel des deux côtés — parallel
   recommandé : c'est le mode où les tests vivent localement).
+
+## Résultat
+- `.github/workflows/tests.yml` lance désormais `tests/parallel.sh` (4 workers).
+- `tests/parallel.sh` respecte `` (requis en CI où le binaire est `/tmp/Godot_…`) avec repli sur `godot` en local.
+- `docs/agents/checks.md` mis à jour : CI et local racontent la même histoire (parallèle des deux côtés).

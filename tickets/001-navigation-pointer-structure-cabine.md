@@ -1,6 +1,6 @@
 # Ticket 001 — Navigation : pointer vers la structure de bubble2/cabin
 
-## Statut : ready-for-agent
+## Statut : fixed (docs/agents/cabine.md)
 
 ## Priorité : haute
 
@@ -22,3 +22,6 @@ document dédié `docs/agents/cabine.md`) vers `bubble2.tscn` et
 
 - Un document référence la structure des nœuds de la cabine.
 - L'agent de mise en œuvre n'a plus à deviner les noms de nœuds.
+
+## Résultat
+- Document créé : `docs/agents/cabine.md` — structure des nœuds de `bubble_cabine.tscn` + `cabin.gd`, nommage scène ↔ script, renvoi croisé avec l'entrée Cabin de `CONTEXT.md`.

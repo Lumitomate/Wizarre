@@ -1,6 +1,6 @@
 # Ticket 009 — Navigation : le nœud de la cabine s'appelle « Bubble2 »
 
-## Statut : ready-for-agent
+## Statut : fixed (déjà appliqué — commit 2ba81de ; renvoi croisé ajouté)
 
 ## Priorité : basse
 
@@ -34,3 +34,7 @@ Une note de quelques lignes dans `CONTEXT.md` (le glossaire du projet),
 - Renvoi croisé avec le livrable du ticket 001 pour éviter la
   duplication (un seul endroit fait autorité sur la structure, un seul
   sur le nommage).
+
+## Résultat
+- La note de nommage est dans l'entrée **Cabin** de `CONTEXT.md`.
+- Renvoi croisé ajouté : la structure détaillée vit dans `docs/agents/cabine.md` (livrable du ticket 001-navigation).

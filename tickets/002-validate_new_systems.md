@@ -1,6 +1,6 @@
 # Ticket 002 — Validation des nouveaux systèmes
 
-## Statut : in_progress — 1 bug majeur corrigé, 2 points restants
+## Statut : in_progress — reste UNE vérification propriétaire (visuelle)
 
 ## Résultat de la validation (sous-agent + correctifs)
 - Compilation : OK (`godot --headless --quit`, aucune erreur).
@@ -36,3 +36,7 @@ La session `/retro` a ajouté de nombreux nouveaux fichiers et systèmes (boss, 
 1. Lancer `godot --headless tests/test_parcours.tscn` pour valider le flux principal
 2. Vérifier que les systèmes boss, protection, dust et cabin sont opérationnels
 3. S'assurer que les 52 tests visuels sont bien structurés (seuls les `test_*.tscn` doivent être exécutés par CI)
+
+## Mise à jour (12/11)
+- Point « Contrats de test manquants » RÉGLÉ : \`tests/test_poussiere.gd\` est au contrat \`RESULT: PASS/FAIL\` + code de sortie (5 vérifications comptées).
+- Reste : vérification visuelle fenêtrée du placement des cabines dans les couloirs de l'intro 3-4 joueurs (tâche propriétaire, le headless ne voit pas le rendu).

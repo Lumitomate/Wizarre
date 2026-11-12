@@ -16,8 +16,9 @@ for t in tests/test_*.tscn; do godot --headless "$t" > /dev/null 2>&1 \
   && echo "pass $t" || echo "ÉCHEC $t"; done
 ```
 
-La CI (`.github/workflows/tests.yml`) lance la même boucle à chaque push
-sur main et à chaque pull request. Les scènes `_check_*.tscn` et
+La CI (`.github/workflows/tests.yml`) lance `tests/parallel.sh` (4
+workers, le même mode que le local) à chaque push sur main et à chaque
+pull request. Les scènes `_check_*.tscn` et
 `_preview_*.tscn` sont des outils manuels (inspection visuelle), pas des
 tests automatisés — la CI ne les lance pas.
 
@@ -30,6 +31,23 @@ Pendant l'itération : lancer seulement les tests ciblés touchés par le
 changement. La suite complète se lance UNE fois en fin de session — en
 parallèle via `tests/parallel.sh [workers]` (4 par défaut, ~4× plus
 rapide que la boucle séquentielle), ou à la main avec la boucle ci-dessus.
+
+## Design de test
+
+- Un test de coordination (anti-doublon, routage, répartition) vérifie
+  l'OBJET réel observable, pas le réglage interne qui l'a produit :
+  `spawner.chosen_object_type` toujours juste ≠ objets réellement
+  présents sous les cabines toujours justes — le bug des signaux muets
+  (cf. `CODING_STANDARDS.md` règle 4) a survécu à tous les tests parce
+  qu'aucun ne regardait les objets. Exemples :
+  `tests/test_shop_classique.gd` et `tests/test_shop_intro_2players.gd`
+  assertent `item_attack_type` des objets réels.
+- Pas d'assertion « en cours à l'instant T » sur une anim ou un timer à
+  un step fixe : fragile en parallèle (l'anim avance en temps réel, les
+  ticks de physique prennent du retard sous charge). Vérifier un
+  invariant insensible à la charge : « pas encore fermé N ticks après »
+  (l'anim dure plus longtemps), « fermé à un moment ≤ X ». Exemple :
+  `tests/test_shop_classique.gd`.
 
 ## Vérifications visuelles (fenêtré) — le headless ne voit pas le rendu
 

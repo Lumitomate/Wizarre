@@ -1,6 +1,6 @@
 # Ticket 012 — CODING_STANDARDS : règle 4 sur les signaux de Godot
 
-## Statut : ready-for-agent
+## Statut : fixed
 
 ## Priorité : moyenne
 
@@ -55,3 +55,6 @@ existantes (bug réel → règle de revue → exemples canoniques) :
   canoniques cités ci-dessus.
 - Le chapeau du fichier reste vrai (« chaque règle est née d'un bug
   réel constaté dans ce dépôt »).
+
+## Résultat
+- Règle 4 ajoutée à `CODING_STANDARDS.md` avec les exemples canoniques (`shop.gd::_coordonner_types_objets`, commit `12c0dd0`, `tests/test_shop_classique.gd`) et le complément sur l'arité de `connect()`.

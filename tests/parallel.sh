@@ -15,13 +15,13 @@ cd "$(dirname "$0")/.."
 
 WORKERS="${1:-4}"
 
-godot --headless --quit > /dev/null 2>&1
+"${GODOT:-godot}" --headless --quit > /dev/null 2>&1
 
 resultats=$(mktemp)
 trap 'rm -f "$resultats"' EXIT
 
 printf '%s\n' tests/test_*.tscn | xargs -P "$WORKERS" -I{} sh -c '
-	timeout 120 godot --headless "{}" > /dev/null 2>&1 \
+	timeout 120 "${GODOT:-godot}" --headless "{}" > /dev/null 2>&1 \
 		&& echo "pass  {}" || echo "ÉCHEC {}"
 ' | sort > "$resultats"
 

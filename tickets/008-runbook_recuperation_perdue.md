@@ -1,6 +1,6 @@
 # Ticket 008 — Runbook : récupérer un travail perdu (modif écrasée)
 
-## Statut : ready-for-agent
+## Statut : fixed (déjà appliqué — commit 2ba81de, vérifié)
 
 ## Priorité : moyenne
 
@@ -42,3 +42,7 @@ Une ligne : le contenu vit dans le doc, pas dans CLAUDE.md.
 - `docs/agents/recuperation-perdue.md` existe, avec l'ordre de recherche
   et les commandes exactes utilisées dans la session du 14/11.
 - `CLAUDE.md` contient le pointeur (une ligne, pas plus).
+
+## Résultat
+- `docs/agents/recuperation-perdue.md` existe (ordre de recherche + commandes).
+- Pointeur « Travail perdu » présent dans `CLAUDE.md`.

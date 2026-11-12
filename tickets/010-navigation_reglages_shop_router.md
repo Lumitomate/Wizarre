@@ -1,6 +1,6 @@
 # Ticket 010 — Navigation : les réglages du ShopRouter se règlent dans SA scène
 
-## Statut : ready-for-agent
+## Statut : fixed
 
 ## Priorité : haute
 
@@ -34,3 +34,6 @@ des @export, là où un agent qui touche au routage la lit) :
 - La note est en tête de `scripts/shop_router.gd`, au-dessus des @export.
 - Elle nomme le piège explicitement (Paramètres du projet → Autoload ne
   montre rien) pour que la mauvaise piste soit coupée net.
+
+## Résultat
+- Note ajoutée en tête de `scripts/shop_router.gd`, au-dessus des @export, nommant explicitement le piège (Paramètres du projet → Autoload ne montre jamais ces réglages).

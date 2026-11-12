@@ -10,6 +10,23 @@ var phase := 0
 var sorcier: Sorcerer
 var compte_chute_courte := 0
 var compte_chute_longue := 0
+var echecs := 0
+
+
+func _verifier(nom: String, ok: bool) -> void:
+	print("%s: %s" % [nom, "OK" if ok else "ÉCHEC"])
+	if not ok:
+		echecs += 1
+
+
+func _terminer() -> void:
+	print("=== TEST TERMINÉ ===")
+	if echecs == 0:
+		print("RESULT: PASS")
+		get_tree().quit(0)
+	else:
+		print("RESULT: FAIL (%d)" % echecs)
+		get_tree().quit(echecs)
 
 
 func _compter_particules() -> int:
@@ -58,20 +75,21 @@ func _physics_process(_delta: float) -> void:
 			# Chute courte : on attend les premières particules de fumée
 			if step > 5 and _compter_particules() > 0:
 				compte_chute_courte = _compter_particules()
-				print("fumée à l'atterrissage (chute 40 px): ",
-					compte_chute_courte, " particules (>0 attendu)")
+				_verifier("fumée à l'atterrissage (chute 40 px, %d particules) > 0" % compte_chute_courte,
+					compte_chute_courte > 0)
 				phase = 1
 				step = 0
 			elif step > 300:
 				print("ÉCHEC: aucune fumée à l'atterrissage")
-				get_tree().quit()
+				echecs += 1
+				_terminer()
 		1:
 			if step == 5:
 				# La fumée est fixée au monde : les particules ne doivent PAS
 				# être enfants du sorcier (sinon elles colleraient à ses pieds)
 				var particule := _premiere_particule()
-				print("fumée attachée au niveau, pas au sorcier: ",
-					particule != null and particule.get_parent() != sorcier, " (true attendu)")
+				_verifier("fumée attachée au niveau, pas au sorcier",
+					particule != null and particule.get_parent() != sorcier)
 			# Laisser les particules de la chute 1 mourir (durée 0.35s ~ 21 frames)
 			if step > 40:
 				# Chute 2 : 400 px → vitesse ~1550 px/s, force maximale
@@ -82,23 +100,23 @@ func _physics_process(_delta: float) -> void:
 		2:
 			if step > 5 and _compter_particules() > 0:
 				compte_chute_longue = _compter_particules()
-				print("fumée grande chute (400 px): ", compte_chute_longue, " particules")
-				print("modulation par la vitesse (longue ≥ courte): ",
-					compte_chute_longue >= compte_chute_courte, " (true attendu)")
+				_verifier("modulation par la vitesse (longue %d ≥ courte %d)" % [
+					compte_chute_longue, compte_chute_courte],
+					compte_chute_longue >= compte_chute_courte)
 				# Seuil : juste en dessous → aucune particule de plus
 				var base := _compter_particules()
 				sorcier.dust.spawn_puff(sorcier.global_position, Vector2.UP,
 					Dust.SPEED_THRESHOLD - 1.0)
-				print("seuil respecté (rien sous 400 px/s): ",
-					_compter_particules() == base, " (true attendu)")
+				_verifier("seuil respecté (rien sous 400 px/s)",
+					_compter_particules() == base)
 				# Force maximale → le quota complet de particules
 				sorcier.dust.spawn_puff(sorcier.global_position, Vector2.UP,
 					Dust.MAX_SPEED)
 				var apres := _compter_particules() - base
-				print("force max → ", apres, " particules (",
-					Dust.FORCE_MAX, " attendu)")
-				print("=== TEST TERMINÉ ===")
-				get_tree().quit()
+				_verifier("force max → %d particules (attendu %d)" % [apres, Dust.FORCE_MAX],
+					apres == Dust.FORCE_MAX)
+				_terminer()
 			elif step > 300:
 				print("ÉCHEC: pas de fumée à la grande chute")
-				get_tree().quit()
+				echecs += 1
+				_terminer()

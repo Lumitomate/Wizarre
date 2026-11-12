@@ -1,6 +1,6 @@
 # Ticket 006 — Process : committer chaque jalon dès qu'il passe les tests
 
-## Statut : ready-for-agent
+## Statut : fixed (déjà appliqué — commit 2ba81de, vérifié)
 
 ## Priorité : haute
 
@@ -29,3 +29,6 @@ CLAUDE.md pointe déjà vers `docs/agents/checks.md`.
 
 - `docs/agents/checks.md` contient la règle « jalon validé → commit ».
 - Aucune duplication dans `CLAUDE.md`.
+
+## Résultat
+- La règle « Un jalon validé = un commit » figure en fin de `docs/agents/checks.md`. Aucune duplication dans `CLAUDE.md`.

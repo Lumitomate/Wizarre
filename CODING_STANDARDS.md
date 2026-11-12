@@ -55,3 +55,20 @@ jamais (bug réel : `boss_half.tentacules_de_mort`, testé par
 un `queue_free` elsewhere), la lire dans un **Variant**, vérifier
 `is_instance_valid`, puis appeler ou caster. Nettoyer les entrées mortes du
 dictionnaire quand on les détecte.
+
+## 4. Signaux : le signal voit l'endroit où le nœud est ajouté
+
+`child_entered_tree` / `child_exited_tree` ne s'émettent que pour les
+**enfants directs** de l'émetteur. Si un nœud est ajouté ailleurs
+(`get_parent().add_child`, add_child sur un autre nœud), brancher le
+signal sur un intermédiaire (un spawner, un conteneur) donne un signal
+MUET : aucune erreur, jamais déclenché. Vérifier en revue que
+l'émetteur est exactement le parent où l'ajout se fait. Exemples
+canoniques : `shop.gd::_coordonner_types_objets` (écoutait le spawner,
+les objets vivant dans la cabine), cf. commit `12c0dd0` et
+`tests/test_shop_classique.gd` (assert sur les objets réels).
+
+Complément : l'arité d'un `connect()` n'est vérifiée qu'à l'ÉMISSION —
+un callable qui accepte moins d'arguments que le signal n'en émet
+compile puis plante à chaque émission. Donner des paramètres par
+défaut au callable (cf. `_essayer_ouvrir_sortie` des scripts race).

@@ -1,6 +1,6 @@
 # Ticket 007 — Check automatique : références de nœuds scène ↔ script
 
-## Statut : ready-for-agent
+## Statut : fixed (déjà appliqué — commit 2ba81de ; validé par sous-agent)
 
 ## Priorité : haute
 
@@ -51,3 +51,8 @@ lance `tests/test_*.tscn`) : aucune modification du workflow.
 - Ajouter dans le test un cas positif volontairement faux corrigé
   immédiatement (vérification du vérificateur), ou documenter pourquoi
   on s'en dispense.
+
+## Résultat
+- `tests/test_noeuds_references.tscn` existe et couvre les 10 couples scène/script du magasin.
+- Vérification du vérificateur : fixture intégrée (`` ok, `` doit déclencher exactement 1 erreur, chemin imbriqué ignoré).
+- Vérification négative bout en bout effectuée ; suite complète : RESULT: PASS (57 tests).

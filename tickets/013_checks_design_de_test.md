@@ -1,6 +1,6 @@
 # Ticket 013 — checks.md : deux règles de design de test nées de la session
 
-## Statut : ready-for-agent
+## Statut : fixed
 
 ## Priorité : basse
 
@@ -46,3 +46,6 @@ tests headless » (ou une courte sous-section « Design de test ») :
   `tests/test_shop_intro_2players.gd`).
 - Pas de doublon avec ce que CODING_STANDARDS.md couvre déjà (les
   vérifications de rendu y sont déjà pointées).
+
+## Résultat
+- Sous-section « Design de test » ajoutée à `docs/agents/checks.md` avec les deux règles et les renvois (`test_shop_classique.gd`, `test_shop_intro_2players.gd`).

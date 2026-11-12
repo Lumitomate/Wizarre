@@ -23,6 +23,11 @@ extends Node
 ##                          désigne qui reçoit quelle attaque dans quel
 ##                          tube, cf. gambling_machine.gd)
 
+## RÉGLAGES : s'éditent dans la scène `scenes/outils/shop_router.tscn`
+## (nœud racine sélectionné, inspecteur). *Paramètres du projet →
+## Autoload ne montre jamais ces réglages* : ne pas chercher là (piège
+## réel : deux sessions de test perdues à cause de cette vue).
+
 ## MODE TEST (temporaire) : si activé, TOUS les tirages renvoient
 ## `magasin_force`, quel que soit le nombre de joueurs. Les magasins
 ## d'intro ne passent pas par le routeur et ne sont donc pas affectés.

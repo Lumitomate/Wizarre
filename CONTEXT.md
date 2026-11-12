@@ -97,6 +97,8 @@ The shop fixture that replaces the glass Bubble. A sorcerer locks inside, choose
 Naming: the node instantiated in the shop scenes is `Bubble2`; its internal root (scene `bubble_cabine.tscn`, script `cabin.gd`) is named `BubbleCabine`. A shop script that looks for `BubbleCabine` from the scene root gets `null` — look up `Bubble2` instead.
 _Avoid_: Bubble V2, Bulle, Machine
 
+Structure détaillée des nœuds de la cabine : `docs/agents/cabine.md`.
+
 ## World
 
 **Controller**:

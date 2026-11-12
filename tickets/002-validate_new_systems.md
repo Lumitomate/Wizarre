@@ -1,6 +1,6 @@
 # Ticket 002 — Validation des nouveaux systèmes
 
-## Statut : in_progress — reste UNE vérification propriétaire (visuelle)
+## Statut : fixed (vérification visuelle faite par le propriétaire)
 
 ## Résultat de la validation (sous-agent + correctifs)
 - Compilation : OK (`godot --headless --quit`, aucune erreur).
@@ -40,3 +40,7 @@ La session `/retro` a ajouté de nombreux nouveaux fichiers et systèmes (boss, 
 ## Mise à jour (12/11)
 - Point « Contrats de test manquants » RÉGLÉ : \`tests/test_poussiere.gd\` est au contrat \`RESULT: PASS/FAIL\` + code de sortie (5 vérifications comptées).
 - Reste : vérification visuelle fenêtrée du placement des cabines dans les couloirs de l'intro 3-4 joueurs (tâche propriétaire, le headless ne voit pas le rendu).
+
+## Résultat final
+- Vérification visuelle fenêtrée du placement des cabines dans les couloirs de l'intro 3-4 joueurs : FAITE par le propriétaire, rien à signaler.
+- Les deux points du ticket sont donc clos.

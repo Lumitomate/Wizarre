@@ -1,6 +1,6 @@
 # Ticket 005 — Nettoyage des tests visuels
 
-## Statut : ready-for-agent — inventaire terminé, décision propriétaire requise
+## Statut : wontfix (décision propriétaire : ON LES GARDE)
 
 ## Inventaire (sous-agent, session /retro)
 9 scènes candidates à l'archivage/suppression :
@@ -41,3 +41,7 @@ Suppression directe ou déplacement vers `archive/` ?
 1. Supprimer les fichiers `_check_*.tscn` et `_preview_*.tscn` (ou les archiver)
 2. S'assurer que `tests/test_parcours.tscn` et les autres tests headless passent
 3. Vérifier que la CI ne lance que les tests headless
+
+## Résultat (décision propriétaire)
+- Les 9 scènes `_check_*` / `_preview_*` sont CONSERVÉES telles quelles : ce sont des outils d'inspection visuelle utiles, la CI ne les lance pas.
+- Aucun fichier supprimé ni déplacé.

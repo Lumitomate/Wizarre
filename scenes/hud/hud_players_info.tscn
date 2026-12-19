@@ -20,7 +20,7 @@
 [ext_resource type="Texture2D" uid="uid://djxhl5vrfp6q5" path="res://assets/sprites/HUD/HUD_Ammo_V2/HUD_Ammo_Tainted/HUD_Ammo_Tainted_3.png" id="18_kv7ra"]
 [ext_resource type="Texture2D" uid="uid://c2m4tbxky6uhd" path="res://assets/sprites/HUD/HUD_Ammo_V2/HUD_Ammo_Tainted/HUD_Ammo_Tainted_4.png" id="19_spr3n"]
 [ext_resource type="Texture2D" uid="uid://jpfthovu53du" path="res://assets/sprites/HUD/HUD_Ammo_V2/HUD_Ammo_Tainted/HUD_Ammo_Tainted_5.png" id="20_fxh66"]
-[ext_resource type="Texture2D" uid="uid://cgwtk1fw1apry" path="res://assets/sprites/Sorciers/Sorcier/Sorcier_Idle/Sorcier_Idle1.png" id="24_kjyfp"]
+[ext_resource type="Texture2D" uid="uid://pntcnq8p3qnv" path="res://assets/sprites/Sorciers/sorcier_v2/SorcierV2_Idle/Sorciers_v2_Idle_1.png" id="24_kjyfp"]
 [ext_resource type="Shader" uid="uid://dylx6il08tpoj" path="res://assets/shaders/wizard_color.gdshader" id="28_bluc"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_krlww"]

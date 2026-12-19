@@ -110,6 +110,20 @@ func _ready() -> void:
 			mats[mat] = true
 		print("TEST: HUD 4 joueurs, matériau indépendant par instance OK")
 
+	# 6. Anti-dérive : la frame du HUD doit être celle du sorcier actuel
+	#    (un changement d'apparence du sorcier doit se voir aussi dans le HUD)
+	var hud_tex: Texture2D = huds[0].get_node("SorcereColor").sprite_frames.get_frame_texture("default", 0)
+	var wizard_tex: Texture2D = sorcerer.get_node("AnimatedSprite2D").sprite_frames.get_frame_texture("idle", 0)
+	if hud_tex == null or wizard_tex == null:
+		print("TEST ÉCHOUÉ: texture manquante (HUD=", hud_tex, ", sorcier=", wizard_tex, ")")
+		ok = false
+	elif hud_tex.resource_path != wizard_tex.resource_path:
+		print("TEST ÉCHOUÉ: le HUD affiche ", hud_tex.resource_path,
+				" au lieu du sprite du sorcier ", wizard_tex.resource_path)
+		ok = false
+	else:
+		print("TEST: sprite HUD = sprite sorcier (", hud_tex.resource_path, ")")
+
 	sorcerer.queue_free()
 	for hud in huds:
 		hud.queue_free()

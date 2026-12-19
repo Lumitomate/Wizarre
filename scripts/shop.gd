@@ -5,9 +5,10 @@ extends Node2D
 ##
 ## Règle validée « UN SEUL OBJET PAR VISITE » : dès qu'un sorcier ENTRE
 ## dans une cabine (début du rituel, signal sorcier_entre), les deux
-## autres sont SCELLÉES (sceller()) — objet retiré, entrée bloquée et
-## porte refermée avec son animation. L'équivalent cabine de l'ancienne
-## règle des bulles de verre (premier contact, autres condamnées).
+## autres sont SCELLÉES (sceller()) — entrée bloquée et porte refermée
+## avec son animation, leur objet reste AFFICHÉ (on voit toujours les
+## choix écartés). L'équivalent cabine de l'ancienne règle des bulles de
+## verre (premier contact, autres condamnées).
 ##
 ## Règle globale de sortie : ON NE QUITTE PAS LA PIÈCE PENDANT UN
 ## RITUEL. La sortie est ouverte à l'arrivée (partir sans rien prendre

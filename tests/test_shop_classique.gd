@@ -84,11 +84,15 @@ func _physics_process(_delta: float) -> void:
 			"la sortie est FERMÉE pendant le rituel")
 	if step == 7:
 		# Les deux autres cabines sont scellées TÔT (dès l'entrée) :
-		# inertes, entrée coupée, verrouillées, porte en cours de fermeture.
+		# inertes, entrée coupée, verrouillées, porte en cours de fermeture,
+		# objet CONSERVÉ (visible devant la porte fermée, non attrapable).
 		for nom: String in ["Cabine2", "Cabine3"]:
 			var cabine: Cabin = inst.get_node(nom)
-			_check(cabine.est_inerte(), nom + " inerte (objet retiré)")
+			_check(cabine.est_inerte(), nom + " inerte (verrouillée)")
 			_check(cabine.verrouillee, nom + " verrouillée")
+			_check(cabine.objet != null and is_instance_valid(cabine.objet),
+				nom + " : objet conservé (choix écarté visible)")
+			_check(not cabine.objet.capturable, nom + " : objet non attrapable")
 			_check(not cabine.get_node("ZoneEntree").monitoring,
 				nom + " : détection d'entrée coupée")
 		# La cabine occupée garde son objet (le rituel se poursuit).

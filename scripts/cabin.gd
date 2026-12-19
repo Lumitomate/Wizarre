@@ -196,18 +196,17 @@ func ouvrir() -> void:
 
 
 ## Scelle la cabine pour toute la visite (règle « un seul objet par
-## visite » du magasin classique) : l'objet restant est retiré, l'entrée
-## est bloquée (murs + détection coupée) et la porte SE FERME AVEC SON
-## ANIMATION — feedback visible pour le joueur, la cabine est morte.
+## visite » du magasin classique) : l'entrée est bloquée (murs +
+## détection coupée) et la porte SE FERME AVEC SON ANIMATION — feedback
+## visible pour le joueur, la cabine est morte. L'objet restant
+## s'affiche devant la porte fermée : on voit toujours quel choix a été
+## écarté. Il reste non attrapable (jamais capturable dans une cabine).
 ## Sans effet sur une cabine occupée (un rituel en cours se termine
 ## normalement) ou déjà scellée.
 func sceller() -> void:
 	if etat != Etat.ACTIVE or verrouillee:
 		return
 	verrouillee = true
-	if objet != null and is_instance_valid(objet):
-		objet.queue_free()
-	objet = null
 	_zone_entree.monitoring = false
 	_activer_murs()
 	_fermer_portes()
@@ -252,7 +251,9 @@ func appui_bouton(tube: int, enfonce: bool) -> void:
 
 ## Vrai quand la cabine n'a plus de power-up (utilisée, ou couloir scellé).
 func est_inerte() -> bool:
-	return objet == null or not is_instance_valid(objet)
+	# Une cabine scellée est inerte même avec son objet conservé
+	# (l'objet reste affiché devant la porte fermée, non attrapable).
+	return verrouillee or objet == null or not is_instance_valid(objet)
 
 
 ## Vrai tant qu'un sorcier occupe la cabine, de son entrée jusqu'à ce

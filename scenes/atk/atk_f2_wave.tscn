@@ -284,8 +284,6 @@ texture_filter = 1
 position = Vector2(-58, 0)
 sprite_frames = SubResource("SpriteFrames_cfcdf")
 animation = &"atk_f2_grow"
-frame = 61
-frame_progress = 1.0
 
 [node name="VisibleOnScreenNotifier2D" type="VisibleOnScreenNotifier2D" parent="." unique_id=933252200]
 visible = false

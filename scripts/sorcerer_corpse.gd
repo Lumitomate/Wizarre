@@ -187,6 +187,16 @@ func _update_respawn(delta: float) -> void:
 	respawn_delay = -1.0   # une seule fois
 	Run.forget_player(controller_id)
 	PlayerManager.spawn_player(get_parent(), controller_id, _respawn_config)
+	# REBRANCHE les signaux du NOUVEAU sorcier sur le HUD existant : le
+	# HUD (créé au premier spawn) restait connecté à l'ancien sorcier,
+	# libéré à la mort — le compteur de munitions et les vies restaient
+	# figés après chaque mort sur la homepage.
+	var nouveau = PlayerManager.players.get(controller_id)
+	if nouveau != null and is_instance_valid(nouveau):
+		for hud in get_tree().get_nodes_in_group("player_hud_group"):
+			if hud.controller_id == controller_id:
+				hud.brancher_sorcier(nouveau)
+				break
 
 
 # Le joueur a repris vie au magasin suivant → le corps disparaît en fondu.

@@ -25,6 +25,11 @@ Un seul contexte — `CONTEXT.md` + `docs/adr/` à la racine. Voir `docs/agents/
 Avant de toucher au pipeline de dégâts (`hit()`), à un effet visuel (spawn,
 attache, échelle) ou à un shader : lire `docs/agents/impacts-et-echelles.md`.
 
+### HUD des joueurs
+
+Avant de toucher au HUD des joueurs, aux munitions des réceptacles ou
+aux positions `PositionsHUD` : lire `docs/agents/hud.md`.
+
 ### Checks
 
 Lancer les tests headless, vérifier la compilation, et la règle des modes

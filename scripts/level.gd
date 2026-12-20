@@ -98,6 +98,12 @@ func add_player_hud(controller_id):
 	@warning_ignore("integer_division")
 	var hud_offset: int = HUD_PANEL_SPACING * (slot + slot / 2)
 	player_info.position = Vector2(8, START_Y_POSITION) + Vector2(hud_offset, 0)
+	# Position du HUD = le marqueur placé dans l'éditeur
+	# (PositionsHUD/HUD_J1..J4, un par slot — repli sur la formule ci-dessus
+	# si le conteneur manque : la scène ne casse jamais par accident).
+	var positions := get_node_or_null("PositionsHUD")
+	if positions != null and slot < positions.get_child_count():
+		player_info.position = positions.get_child(slot).global_position
 
 	player_info.set_bg_color(slot)
 
@@ -107,8 +113,7 @@ func add_player_hud(controller_id):
 
 	save_data.connect(player._on_save_data)
 
-	player.ammo_changed.connect(player_info._on_ammo_changed)
-	player.life_changed.connect(player_info._on_life_changed)
+	player_info.brancher_sorcier(player)
 
 	add_child(player_info)
 

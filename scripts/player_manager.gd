@@ -156,6 +156,20 @@ func active_player_ids() -> Array[int]:
 	return game_players.duplicate() if game_active else known_controllers.duplicate()
 
 
+## TESTS : efface tout le state (joueurs connus, slots, partie) entre
+## deux scènes de test. Nécessaire car l'autoload PERSISTE d'une scène à
+## l'autre : un second test qui re-join les mêmes devices repartirait sur
+## l'état de la scène précédente (fals négatifs trompeurs). Ne JAMAIS
+## appeler en jeu.
+func reset_tests() -> void:
+	known_controllers.clear()
+	player_slots.clear()
+	players.clear()
+	game_players.clear()
+	disconnected_players.clear()
+	game_active = false
+
+
 func _on_joy_connection_changed(device: int, connected: bool):
 	if connected:
 		# Reconnexion de la manette d'origine d'un joueur déconnecté

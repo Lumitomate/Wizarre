@@ -1,6 +1,7 @@
 [gd_scene format=4 uid="uid://bfgij3scctv0q"]
 
 [ext_resource type="Texture2D" uid="uid://0hepm0i1tyol" path="res://assets/sprites/Map1/TileMap_BriquesViolettes.png" id="1_e5pps"]
+[ext_resource type="Script" path="res://scripts/hud_marqueur_editeur.gd" id="900_marq"]
 [ext_resource type="PackedScene" path="res://scenes/spawner_ammo.tscn" id="2_kf1hm"]
 [ext_resource type="PackedScene" path="res://scenes/ammo_spawn_director.tscn" id="22_dir"]
 [ext_resource type="Texture2D" uid="uid://cnivm25r0l0m2" path="res://assets/sprites/Map1/porteEntreOuverture/Terrain1_Portes1.png" id="3_30a7f"]
@@ -231,3 +232,21 @@ scale = Vector2(1.72, 1.72)
 
 [node name="BossController" type="Node2D" parent="." unique_id=180720182]
 script = ExtResource("21_ctrl")
+
+[node name="PositionsHUD" type="Node2D" parent="."]
+
+[node name="HUD_J1" type="Node2D" parent="PositionsHUD"]
+script = ExtResource("900_marq")
+position = Vector2(8, 25)
+
+[node name="HUD_J2" type="Node2D" parent="PositionsHUD"]
+script = ExtResource("900_marq")
+position = Vector2(277, 25)
+
+[node name="HUD_J3" type="Node2D" parent="PositionsHUD"]
+script = ExtResource("900_marq")
+position = Vector2(815, 25)
+
+[node name="HUD_J4" type="Node2D" parent="PositionsHUD"]
+script = ExtResource("900_marq")
+position = Vector2(1084, 25)

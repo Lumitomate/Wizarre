@@ -1,25 +1,25 @@
 [gd_scene format=3 uid="uid://ofcko3su01m"]
 
 [ext_resource type="Script" uid="uid://cge3ebap03toc" path="res://scripts/hud_players_info.gd" id="1_7gnvh"]
-[ext_resource type="Texture2D" uid="uid://bjyatq7byftyo" path="res://assets/sprites/HUD/HUD_Vie/HUD1.png" id="2_44t8h"]
-[ext_resource type="Texture2D" uid="uid://dy0ntiq0rsfnx" path="res://assets/sprites/HUD/HUD_Vie/HUD2.png" id="3_b3nex"]
-[ext_resource type="Texture2D" uid="uid://dehjusowfnr0n" path="res://assets/sprites/HUD/HUD_Vie/HUD3.png" id="4_j6iyc"]
-[ext_resource type="Texture2D" uid="uid://b645khx6o4sq4" path="res://assets/sprites/HUD/HUD_Vie/HUD4.png" id="5_66dwk"]
-[ext_resource type="Texture2D" uid="uid://7t47crpsuan3" path="res://assets/sprites/HUD/HUD_Ammo_V2/HUD_Ammo_Charbon_/HUD_Ammo_Charbon_1.png" id="6_mmyff"]
-[ext_resource type="Texture2D" uid="uid://rxweyohvdktu" path="res://assets/sprites/HUD/HUD_Ammo_V2/HUD_Ammo_Charbon_/HUD_Ammo_Charbon_2.png" id="7_bnq26"]
-[ext_resource type="Texture2D" uid="uid://wuyu64bgxlsy" path="res://assets/sprites/HUD/HUD_Ammo_V2/HUD_Ammo_Charbon_/HUD_Ammo_Charbon_3.png" id="8_lh7b3"]
-[ext_resource type="Texture2D" uid="uid://duei4oyyl4y0j" path="res://assets/sprites/HUD/HUD_Ammo_V2/HUD_Ammo_Charbon_/HUD_Ammo_Charbon_4.png" id="9_oqpua"]
-[ext_resource type="Texture2D" uid="uid://553k62xoxyt5" path="res://assets/sprites/HUD/HUD_Ammo_V2/HUD_Ammo_Charbon_/HUD_Ammo_Charbon_5.png" id="10_d42gd"]
-[ext_resource type="Texture2D" uid="uid://b1i4igtjr3vj8" path="res://assets/sprites/HUD/HUD_Ammo_V2/HUD_Ammo_Pure/HUD_Ammo_Pure_1.png" id="11_2iqiw"]
-[ext_resource type="Texture2D" uid="uid://de2ry4en13dey" path="res://assets/sprites/HUD/HUD_Ammo_V2/HUD_Ammo_Pure/HUD_Ammo_Pure_2.png" id="12_taxvr"]
-[ext_resource type="Texture2D" uid="uid://de0di0xp1eka2" path="res://assets/sprites/HUD/HUD_Ammo_V2/HUD_Ammo_Pure/HUD_Ammo_Pure_3.png" id="13_rfsfd"]
-[ext_resource type="Texture2D" uid="uid://dyqa16xj0cy0g" path="res://assets/sprites/HUD/HUD_Ammo_V2/HUD_Ammo_Pure/HUD_Ammo_Pure_4.png" id="14_j78d7"]
-[ext_resource type="Texture2D" uid="uid://bc0v6pno44g5o" path="res://assets/sprites/HUD/HUD_Ammo_V2/HUD_Ammo_Pure/HUD_Ammo_Pure_5.png" id="15_m3eni"]
-[ext_resource type="Texture2D" uid="uid://ccfh1w0aepsll" path="res://assets/sprites/HUD/HUD_Ammo_V2/HUD_Ammo_Tainted/HUD_Ammo_Tainted_1.png" id="16_mae2h"]
-[ext_resource type="Texture2D" uid="uid://c3y6a78f4l6ch" path="res://assets/sprites/HUD/HUD_Ammo_V2/HUD_Ammo_Tainted/HUD_Ammo_Tainted_2.png" id="17_ensrl"]
-[ext_resource type="Texture2D" uid="uid://djxhl5vrfp6q5" path="res://assets/sprites/HUD/HUD_Ammo_V2/HUD_Ammo_Tainted/HUD_Ammo_Tainted_3.png" id="18_kv7ra"]
-[ext_resource type="Texture2D" uid="uid://c2m4tbxky6uhd" path="res://assets/sprites/HUD/HUD_Ammo_V2/HUD_Ammo_Tainted/HUD_Ammo_Tainted_4.png" id="19_spr3n"]
-[ext_resource type="Texture2D" uid="uid://jpfthovu53du" path="res://assets/sprites/HUD/HUD_Ammo_V2/HUD_Ammo_Tainted/HUD_Ammo_Tainted_5.png" id="20_fxh66"]
+[ext_resource type="Texture2D" uid="uid://cnt46cto4vnol" path="res://assets/sprites/HUD/HUD_Vie2/HUD_Vie2_1.png" id="2_4g8ri"]
+[ext_resource type="Texture2D" uid="uid://lx1y862qncrs" path="res://assets/sprites/HUD/HUD_Vie2/HUD_Vie2_2.png" id="3_plocp"]
+[ext_resource type="Texture2D" uid="uid://c8w62mekdo8fx" path="res://assets/sprites/HUD/HUD_Vie2/HUD_Vie2_3.png" id="4_mmyff"]
+[ext_resource type="Texture2D" uid="uid://bt5kfcu82r2bt" path="res://assets/sprites/HUD/HUD_Vie2/HUD_Vie2_4.png" id="5_bnq26"]
+[ext_resource type="Texture2D" uid="uid://c5vnj5cpj0heb" path="res://assets/sprites/HUD/HUD_Ammo_V3/HUD_Ammo_Charbon2/HUD_Ammo_Charbon2_1.png" id="6_4g8ri"]
+[ext_resource type="Texture2D" uid="uid://i281tvxdybqj" path="res://assets/sprites/HUD/HUD_Ammo_V3/HUD_Ammo_Charbon2/HUD_Ammo_Charbon2_2.png" id="7_plocp"]
+[ext_resource type="Texture2D" uid="uid://oad22tiylyrh" path="res://assets/sprites/HUD/HUD_Ammo_V3/HUD_Ammo_Charbon2/HUD_Ammo_Charbon2_3.png" id="8_mmyff"]
+[ext_resource type="Texture2D" uid="uid://1xrqo77tk068" path="res://assets/sprites/HUD/HUD_Ammo_V3/HUD_Ammo_Charbon2/HUD_Ammo_Charbon2_4.png" id="9_bnq26"]
+[ext_resource type="Texture2D" uid="uid://c74twrj8udmiq" path="res://assets/sprites/HUD/HUD_Ammo_V3/HUD_Ammo_Charbon2/HUD_Ammo_Charbon2_5.png" id="10_lh7b3"]
+[ext_resource type="Texture2D" uid="uid://qeaurf2a22w2" path="res://assets/sprites/HUD/HUD_Ammo_V3/HUD_Ammo_Pure_2/HUD_Ammo_Pure2_1.png" id="11_oqpua"]
+[ext_resource type="Texture2D" uid="uid://6ytrsfku3y1o" path="res://assets/sprites/HUD/HUD_Ammo_V3/HUD_Ammo_Pure_2/HUD_Ammo_Pure2_2.png" id="12_d42gd"]
+[ext_resource type="Texture2D" uid="uid://bc4vr3wons6fl" path="res://assets/sprites/HUD/HUD_Ammo_V3/HUD_Ammo_Pure_2/HUD_Ammo_Pure2_3.png" id="13_2iqiw"]
+[ext_resource type="Texture2D" uid="uid://nkrtmxiteads" path="res://assets/sprites/HUD/HUD_Ammo_V3/HUD_Ammo_Pure_2/HUD_Ammo_Pure2_4.png" id="14_taxvr"]
+[ext_resource type="Texture2D" uid="uid://c4x4gmymql773" path="res://assets/sprites/HUD/HUD_Ammo_V3/HUD_Ammo_Pure_2/HUD_Ammo_Pure2_5.png" id="15_rfsfd"]
+[ext_resource type="Texture2D" uid="uid://bw28j6sgfepoi" path="res://assets/sprites/HUD/HUD_Ammo_V3/HUD_Ammo_Tainted_2/HUD_Ammo_Tainted2_1.png" id="16_j78d7"]
+[ext_resource type="Texture2D" uid="uid://cv0netdtj5b57" path="res://assets/sprites/HUD/HUD_Ammo_V3/HUD_Ammo_Tainted_2/HUD_Ammo_Tainted2_2.png" id="17_m3eni"]
+[ext_resource type="Texture2D" uid="uid://bjnb4rbl6p5hv" path="res://assets/sprites/HUD/HUD_Ammo_V3/HUD_Ammo_Tainted_2/HUD_Ammo_Tainted2_3.png" id="18_mae2h"]
+[ext_resource type="Texture2D" uid="uid://dltl6kl1ogxuk" path="res://assets/sprites/HUD/HUD_Ammo_V3/HUD_Ammo_Tainted_2/HUD_Ammo_Tainted2_4.png" id="19_ensrl"]
+[ext_resource type="Texture2D" uid="uid://dxfrjmqvcgo8k" path="res://assets/sprites/HUD/HUD_Ammo_V3/HUD_Ammo_Tainted_2/HUD_Ammo_Tainted2_5.png" id="20_kv7ra"]
 [ext_resource type="Texture2D" uid="uid://pntcnq8p3qnv" path="res://assets/sprites/Sorciers/sorcier_v2/SorcierV2_Idle/Sorciers_v2_Idle_1.png" id="24_kjyfp"]
 [ext_resource type="Shader" uid="uid://dylx6il08tpoj" path="res://assets/shaders/wizard_color.gdshader" id="28_bluc"]
 
@@ -27,16 +27,16 @@
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("2_44t8h")
+"texture": ExtResource("2_4g8ri")
 }, {
 "duration": 1.0,
-"texture": ExtResource("3_b3nex")
+"texture": ExtResource("3_plocp")
 }, {
 "duration": 1.0,
-"texture": ExtResource("4_j6iyc")
+"texture": ExtResource("4_mmyff")
 }, {
 "duration": 1.0,
-"texture": ExtResource("5_66dwk")
+"texture": ExtResource("5_bnq26")
 }],
 "loop": 1,
 "name": &"default",
@@ -47,19 +47,19 @@ animations = [{
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("10_d42gd")
+"texture": ExtResource("6_4g8ri")
 }, {
 "duration": 1.0,
-"texture": ExtResource("9_oqpua")
+"texture": ExtResource("7_plocp")
 }, {
 "duration": 1.0,
-"texture": ExtResource("8_lh7b3")
+"texture": ExtResource("8_mmyff")
 }, {
 "duration": 1.0,
-"texture": ExtResource("7_bnq26")
+"texture": ExtResource("9_bnq26")
 }, {
 "duration": 1.0,
-"texture": ExtResource("6_mmyff")
+"texture": ExtResource("10_lh7b3")
 }],
 "loop": 0,
 "name": &"default",
@@ -70,19 +70,19 @@ animations = [{
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("15_m3eni")
+"texture": ExtResource("11_oqpua")
 }, {
 "duration": 1.0,
-"texture": ExtResource("14_j78d7")
+"texture": ExtResource("12_d42gd")
 }, {
 "duration": 1.0,
-"texture": ExtResource("13_rfsfd")
+"texture": ExtResource("13_2iqiw")
 }, {
 "duration": 1.0,
-"texture": ExtResource("12_taxvr")
+"texture": ExtResource("14_taxvr")
 }, {
 "duration": 1.0,
-"texture": ExtResource("11_2iqiw")
+"texture": ExtResource("15_rfsfd")
 }],
 "loop": 0,
 "name": &"default",
@@ -93,19 +93,19 @@ animations = [{
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("20_fxh66")
+"texture": ExtResource("16_j78d7")
 }, {
 "duration": 1.0,
-"texture": ExtResource("19_spr3n")
+"texture": ExtResource("17_m3eni")
 }, {
 "duration": 1.0,
-"texture": ExtResource("18_kv7ra")
+"texture": ExtResource("18_mae2h")
 }, {
 "duration": 1.0,
-"texture": ExtResource("17_ensrl")
+"texture": ExtResource("19_ensrl")
 }, {
 "duration": 1.0,
-"texture": ExtResource("16_mae2h")
+"texture": ExtResource("20_kv7ra")
 }],
 "loop": 0,
 "name": &"default",
@@ -114,6 +114,13 @@ animations = [{
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hudcol"]
 shader = ExtResource("28_bluc")
+shader_parameter/robe_color_0 = Color(0.847, 0.302, 0.302, 1)
+shader_parameter/robe_color_1 = Color(0.675, 0.196, 0.196, 1)
+shader_parameter/robe_color_2 = Color(0.537, 0.184, 0.184, 1)
+shader_parameter/robe_color_3 = Color(0.396, 0.078, 0.078, 1)
+shader_parameter/eye_color = Color(0.373, 0.804, 0.894, 1)
+shader_parameter/white_amount = 0.0
+shader_parameter/arrival_fade = 1.0
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_5d6nw"]
 animations = [{
@@ -135,9 +142,8 @@ layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -64.0
 offset_right = -1151.0
-offset_bottom = -720.0
+offset_bottom = -656.0
 grow_horizontal = 2
 grow_vertical = 2
 scale = Vector2(1.4, 1.4)
@@ -145,36 +151,74 @@ script = ExtResource("1_7gnvh")
 
 [node name="ColorRect" type="ColorRect" parent="." unique_id=1224019641]
 layout_mode = 0
-offset_right = 128.0
-offset_bottom = 65.0
+offset_right = 124.0
+offset_bottom = 67.0
 color = Color(0, 0, 0, 1)
 
 [node name="HudVie" type="AnimatedSprite2D" parent="." unique_id=483132872]
 texture_filter = 1
-position = Vector2(64, 16)
+position = Vector2(74, 17)
 sprite_frames = SubResource("SpriteFrames_krlww")
 frame_progress = 0.2654401
 
 [node name="HudFosil" type="AnimatedSprite2D" parent="." unique_id=1959046259]
 texture_filter = 1
-position = Vector2(61.428562, 47.857143)
+position = Vector2(62, 49)
 sprite_frames = SubResource("SpriteFrames_sc1xs")
+
+[node name="AmmoFosil" type="Node2D" parent="HudFosil" unique_id=623672394]
+position = Vector2(-36.28571, -13.999998)
+
+[node name="ParoisFosil" type="StaticBody2D" parent="HudFosil" unique_id=15312313]
+collision_layer = 524288
+collision_mask = 524288
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="HudFosil/ParoisFosil" unique_id=1037910771]
+position = Vector2(-43, 0)
+scale = Vector2(0.99999994, 0.99999994)
+build_mode = 1
+polygon = PackedVector2Array(-7, -13, -7, 13, 19, 13, 19, -13, 22, -16, 22, 16, -17, 16, -17, -16, -10, -16)
 
 [node name="HudPure" type="AnimatedSprite2D" parent="." unique_id=1989531344]
 texture_filter = 1
-position = Vector2(64, 48)
+position = Vector2(62, 49)
 sprite_frames = SubResource("SpriteFrames_ifto1")
 frame = 3
 frame_progress = 1.0
 
+[node name="AmmoPure" type="Node2D" parent="HudPure" unique_id=1271160765]
+position = Vector2(3.7142906, -13.999998)
+
+[node name="ParoisPure" type="StaticBody2D" parent="HudPure" unique_id=2051072699]
+collision_layer = 524288
+collision_mask = 524288
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="HudPure/ParoisPure" unique_id=58186791]
+position = Vector2(-2, 0)
+scale = Vector2(0.99999994, 0.99999994)
+build_mode = 1
+polygon = PackedVector2Array(-7, -13, -7, 13, 19, 13, 19, -13, 22, -16, 22, 16, -17, 16, -17, -16, -10, -16)
+
 [node name="HudTainted" type="AnimatedSprite2D" parent="." unique_id=1325858854]
 texture_filter = 1
-position = Vector2(66.571434, 48)
+position = Vector2(62, 49)
 sprite_frames = SubResource("SpriteFrames_ofu1f")
+
+[node name="AmmoTainted" type="Node2D" parent="HudTainted" unique_id=2132510967]
+position = Vector2(44.42857, -13.285712)
+
+[node name="ParoisTainted" type="StaticBody2D" parent="HudTainted" unique_id=104230799]
+collision_layer = 524288
+collision_mask = 524288
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="HudTainted/ParoisTainted" unique_id=647430890]
+position = Vector2(38, 0)
+scale = Vector2(0.99999994, 0.99999994)
+build_mode = 1
+polygon = PackedVector2Array(-7, -13, -7, 13, 19, 13, 19, -13, 22, -16, 22, 16, -17, 16, -17, -16, -10, -16)
 
 [node name="SorcereColor" type="AnimatedSprite2D" parent="." unique_id=1271559708]
 texture_filter = 1
 material = SubResource("ShaderMaterial_hudcol")
-position = Vector2(17, 16)
-scale = Vector2(0.96875, 0.9375)
+position = Vector2(14, 16)
 sprite_frames = SubResource("SpriteFrames_5d6nw")

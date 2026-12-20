@@ -10,6 +10,10 @@ const CAST_SHAPE := preload("res://scenes/outils/cast_shape.tscn")
 ## Munitions d'un tube mises à jour (tube_index, nouveau montant) :
 ## le HUD et le PipeManager rafraîchissent l'affichage du compteur.
 signal ammo_changed(tube_index: int, ammo_amount: int)
+## Tentative de tir sur un tube SANS munition (tube_index) : le HUD du
+## joueur fait réagir le réceptacle (flash rouge + tremblement, façon
+## « out of ammo » des jeux) au lieu d'un silence impassible.
+signal tentative_sans_munition(tube_index: int)
 ## Sort chargé dans un tube (tube_index, dictionnaire du sort) : le
 ## PipeManager met à jour l'icône du tuyau correspondant.
 signal spell_changed(tube_index: int, spell: Dictionary)
@@ -959,6 +963,9 @@ func fire_attack(tube_index: int) -> void:
 	
 	# Consomme l'énergie du tube (un seul geste : décrément + signal)
 	if not consume_energy(tube_index, 1):
+		# Tube vide : retour visuel au HUD (flash + tremblement du
+		# réceptacle), le joueur sait POURQUOI son tir ne part pas.
+		tentative_sans_munition.emit(tube_index)
 		return
 	$AttackCooldown.start()
 	can_fire = false
@@ -1171,6 +1178,14 @@ func _cancel_light_target() -> void:
 func add_energy(tube_index: int, amount: int) -> void:
 	energy_counts[tube_index] = min(energy_counts[tube_index] + amount, MAX_ENERGY)
 	ammo_changed.emit(tube_index, energy_counts[tube_index])
+
+
+## Vrai si le tube est déjà au maximum de munitions : un ramassage
+## supplémentaire ne peut pas y entrer (la munition se désintègre alors
+## dans le niveau, cf. ammo.gd).
+func tube_est_plein(tube_index: int) -> bool:
+	return tube_index >= 0 and tube_index < energy_counts.size() \
+			and energy_counts[tube_index] >= MAX_ENERGY
 
 
 ## Consomme des munitions d'un tube en UN seul geste : décrémente la

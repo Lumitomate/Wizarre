@@ -48,6 +48,12 @@ rapide que la boucle séquentielle), ou à la main avec la boucle ci-dessus.
   invariant insensible à la charge : « pas encore fermé N ticks après »
   (l'anim dure plus longtemps), « fermé à un moment ≤ X ». Exemple :
   `tests/test_shop_classique.gd`.
+- Le test reproduit l'ORDRE d'appel réel de la scène qu'il couvre : lire
+  le script de la scène AVANT d'écrire le test. Exemple réel : les 3
+  scènes qui créent le HUD appellent `load_data` AVANT `add_child`
+  (donc avant `_ready`) — un test qui faisait l'inverse n'a pas vu le
+  crash « Out of bounds » des caches paresseux vu en jeu uniquement
+  (`test_hud_frames.tscn` couvre maintenant les deux ordres).
 
 ## Vérifications visuelles (fenêtré) — le headless ne voit pas le rendu
 
@@ -76,6 +82,11 @@ Exemples à copier : `_check_shader_render` (un sprite, un matériau),
 ```sh
 godot --headless --quit
 ```
+
+Après avoir créé un nouveau `class_name` (script global) : lancer
+`godot --headless --import` une fois — le cache de classes du projet ne
+le connaît pas encore et les tests échouent en « Parse Error:
+Identifier ... not declared » sans rapport avec le code.
 
 Charge le projet complet (autoloads inclus) et signale toute erreur de
 compilation. Ne pas utiliser `godot --check-only -s <script>` : hors du

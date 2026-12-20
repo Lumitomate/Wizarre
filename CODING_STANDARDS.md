@@ -72,3 +72,11 @@ Complément : l'arité d'un `connect()` n'est vérifiée qu'à l'ÉMISSION —
 un callable qui accepte moins d'arguments que le signal n'en émet
 compile puis plante à chaque émission. Donner des paramètres par
 défaut au callable (cf. `_essayer_ouvrir_sortie` des scripts race).
+
+Variante « respawn » : un branchement ne survit PAS à la recréation du
+nœud émetteur — un nœud recréé doit être REBRANCHÉ. Exemple réel : à la
+mort d'un joueur sur la homepage, le cadavre recrée un sorcier neuf dont
+les signaux ne allaient nulle part (HUD figé aux dernières valeurs de
+l'ancien sorcier) — le rebranchage se fait via `brancher_sorcier`
+(`sorcerer_corpse.gd`), et tout futur respawn devra faire de même
+(cf. `docs/agents/hud.md`).

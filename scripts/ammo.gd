@@ -128,6 +128,14 @@ func _on_pickup_area_body_entered(body: Node2D) -> void:
 	var sorcerer: Sorcerer = body
 	# L'ordre de GlobalEnum.EnergyType (Fossil, Pure, Tainted) correspond
 	# exactement aux tubes du sorcier (energy_counts) : Fossil = tube 0, etc.
+	if sorcerer.tube_est_plein(ammo_type):
+		# Réceptacle PLEIN : la munition ne peut pas y entrer. Plutôt que
+		# disparaître sans explication, elle se désintègre en particules
+		# de lumière qui s'évaporent vers le haut (grammaire Dead Cells /
+		# Hollow Knight : l'objet non collectable se défait en motes).
+		DesintegrationLumineuse.spawn(get_parent(), position, $Sprite2D.texture, scale)
+		queue_free()
+		return
 	sorcerer.add_energy(ammo_type, 1)
 	_fly_to_hud(sorcerer)
 	queue_free()

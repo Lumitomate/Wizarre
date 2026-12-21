@@ -40,7 +40,6 @@ texture = ExtResource("3_eljfc")
 
 [node name="CollisionPolygon2D A" type="CollisionPolygon2D" parent="." unique_id=238869282]
 position = Vector2(276, 44)
-build_mode = 1
 polygon = PackedVector2Array(-28, -44, 36, -44, 36, 44, -28, 44)
 
 [node name="TitrageB" type="Sprite2D" parent="." unique_id=1486556357]

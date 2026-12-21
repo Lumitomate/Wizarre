@@ -7,6 +7,15 @@ extends Area2D
 ## la vitesse commune — cf. PressurePlateMotion),
 ## verrouille et lance l'animation lumière correspondante ; le rouleau
 ## continue de tourner PENDANT la lumière, puis se cale à sa fin (Q3/Q11).
+##
+## CIRCUITS D'ÉNERGIE (une lumière par plaque, indépendants) : dès que la
+## plaque commence à s'enfoncer, la lumière de son slot se remplit vers
+## l'avant ; si le corps la quitte, elle se VIDE en repartant en arrière
+## depuis la frame courante (même loi que le shop reflex,
+## pressureplate_2players.gd) jusqu'à frame 0. Au verrouillage, l'énergie
+## ne recule JAMAIS : la lumière continue vers l'avant depuis la frame
+## courante jusqu'à sa fin — qui reste le chronomètre du freinage du
+## rouleau (durée restante passée à commencer_freinage).
 ## Quand les 3 rouleaux sont calés, l'objet-attaque apparaît au-dessus de
 ## la machine et vole vers le tube du sorcier ciblé (vol d'absorption de
 ## AttackObject, en FORÇANT l'index du tube — le rouleau central décide,
@@ -249,14 +258,19 @@ func _preparer_plaques() -> void:
 			"base_y": pilier.position.y,
 			"appuis": 0,
 			"profondeur": 0.0,
+			# Sens du circuit d'énergie : 1 = se remplit (avant), -1 = se
+			# vide (arrière), 0 = arrêté. Évite de relancer play() à chaque
+			# pas de physique et permet de repartir depuis la frame courante.
+			"sens": 0,
 			"verrouillee": false,
 		})
 		zone.body_entered.connect(_on_plaque_corps_entre.bind(i))
 		zone.body_exited.connect(_on_plaque_corps_sorti.bind(i))
 
 
-## Lumières éteintes au chargement (frame 0, anim non lancée) : elles ne
-## jouent qu'au verrouillage de leur plaque (Q14).
+## Circuits d'énergie éteints au chargement (frame 0, anim non lancée) :
+## chaque lumière se remplit dès que sa plaque s'enfonce, et ne
+## s'achève définitivement qu'au verrouillage de celle-ci (Q14).
 func _preparer_lumieres() -> void:
 	for lumiere in _lumieres():
 		lumiere.stop()
@@ -291,6 +305,12 @@ func _physics_process(delta: float) -> void:
 			direction = -1.0
 		else:
 			continue
+		# Circuit d'énergie : la lumière se remplit dès le début de
+		# l'enfoncement, et repart en arrière depuis la frame courante dès
+		# que le corps quitte la plaque (remontée). Elle s'arrête d'elle-même
+		# à frame 0 (non bouclée) — une plaque relâchée avant le fond
+		# n'accumule donc rien.
+		_piloter_energie(i, plaque, direction)
 		# Descente/remontée à vitesse fixe (Q14) ; c'est le PILIER ENTIER
 		# (corps solide + sprite + zone) qui bouge : le joueur debout dessus
 		# descend avec lui, et la zone de détection le suit.
@@ -315,6 +335,26 @@ func _on_plaque_corps_sorti(corps: Node2D, slot: int) -> void:
 	relacher_plaque(slot)
 
 
+## Sens du circuit d'énergie de la plaque `slot` : vers l'avant si la
+## plaque s'enfonce (direction > 0), vers l'arrière si elle remonte —
+## en repartant de la frame COURANTE, jamais depuis une extrémité.
+## Les transitions ne se déclenchent qu'au changement de sens (cf.
+## plaque["sens"]), pas à chaque pas de physique.
+func _piloter_energie(slot: int, plaque: Dictionary, direction: float) -> void:
+	var lumiere := _lumieres()[slot]
+	var sens := int(plaque["sens"])
+	if direction > 0.0:
+		if sens != 1:
+			lumiere.play(&"default")
+			plaque["sens"] = 1
+	elif sens != -1 and (lumiere.is_playing() or lumiere.frame > 0):
+		# Remontée : se vide en arrière. Si la lumière était pleine mais
+		# arrêtée (course plus courte que la plaque), play_backwards repart
+		# de la dernière frame ; si elle est déjà à 0, on n'active rien.
+		lumiere.play_backwards(&"default")
+		plaque["sens"] = -1
+
+
 ## Appui d'un corps sur la plaque `slot` (public : aussi utilisé par le
 ## test headless pour simuler un sorcier sans corps physique).
 func appuyer_plaque(slot: int) -> void:
@@ -336,8 +376,10 @@ func relacher_plaque(slot: int) -> void:
 
 
 ## La plaque est totalement enfoncée (16 px) : verrouillage définitif
-## (one-shot, Q3), l'animation lumière joue une fois ; le rouleau continue
-## de tourner PENDANT la lumière et se cale à sa fin (Q11).
+## (one-shot, Q3) ; le rouleau continue de tourner PENDANT la lumière et
+## se cale à sa fin (Q11). L'énergie (lumière) a déjà commencé à se
+## remplir pendant l'enfoncement : elle CONTINUE vers l'avant depuis la
+## frame courante, sans jamais revenir en arrière ni repartir de zéro.
 func _verrouiller_plaque(slot: int) -> void:
 	var plaque := _plaques[slot]
 	plaque["verrouillee"] = true
@@ -349,15 +391,23 @@ func _verrouiller_plaque(slot: int) -> void:
 		_combinaison = _tirer_combinaison()
 		_forcer_rouleaux()
 	var lumiere := _lumieres()[slot]
-	lumiere.frame = 0
-	lumiere.play(&"default")
-	# Freinage anticipé (Q b) : le rouleau décélère PENDANT la lumière
-	# (SpriteFrames : pas de get_animation() en Godot 4 — durée =
-	# nb frames / fps), le calage final n'avale qu'une petite distance
 	var frames := lumiere.sprite_frames
+	var derniere := frames.get_frame_count(&"default") - 1
+	# Repli : lumière pas en train de jouer mais pas pleine (cas dégénéré)
+	# → on la relance d'où elle en est. Pleine (dernière frame, arrêtée,
+	# course plus courte que la plaque) : rien à relancer, elle reste pleine.
+	if not lumiere.is_playing() and lumiere.frame < derniere:
+		lumiere.play(&"default")
+		plaque["sens"] = 1
+	# Freinage anticipé (Q b) : le rouleau décélère pendant le RESTE de la
+	# lumière (SpriteFrames : pas de get_animation() en Godot 4 — durée =
+	# nb frames restantes / fps), le calage final n'avale qu'une petite
+	# distance. Si le freinage déborde de la lumière, lancer_calage coupe
+	# le tween d'offset (cf. GamblingReel.lancer_calage).
 	_rouleaux[slot].commencer_freinage(
-		float(frames.get_frame_count(&"default")) / frames.get_animation_speed(&"default"))
-	await lumiere.animation_finished
+		float(derniere + 1 - lumiere.frame) / frames.get_animation_speed(&"default"))
+	if lumiere.is_playing():
+		await lumiere.animation_finished
 	_rouleaux[slot].lancer_calage()
 
 

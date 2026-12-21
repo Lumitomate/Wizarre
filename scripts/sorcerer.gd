@@ -10,6 +10,12 @@ const CAST_SHAPE := preload("res://scenes/outils/cast_shape.tscn")
 ## Munitions d'un tube mises à jour (tube_index, nouveau montant) :
 ## le HUD et le PipeManager rafraîchissent l'affichage du compteur.
 signal ammo_changed(tube_index: int, ammo_amount: int)
+## Émis quand un tir part RÉELLEMENT (consommation par un tir) : le HUD
+## fait brûler la munition du tube en étincelles à la couleur de
+## l'élément de l'attaque. Porte le type d'attaque, que ammo_changed ne
+## transporte pas (le tube ne suffit pas : le sort d'un tube peut changer
+## en boutique).
+signal munition_consommee(tube_index: int, attack_type: int)
 ## Tentative de tir sur un tube SANS munition (tube_index) : le HUD du
 ## joueur fait réagir le réceptacle (flash rouge + tremblement, façon
 ## « out of ammo » des jeux) au lieu d'un silence impassible.
@@ -967,6 +973,11 @@ func fire_attack(tube_index: int) -> void:
 		# réceptacle), le joueur sait POURQUOI son tir ne part pas.
 		tentative_sans_munition.emit(tube_index)
 		return
+	# Tir réel : la munition consommée brûle en étincelles dans le HUD
+	# (émis APRÈS ammo_changed, émis par consume_energy, qui a déjà
+	# programmé la réconciliation différée du HUD — le corps retiré par ce
+	# signal n'est donc jamais compté une seconde fois).
+	munition_consommee.emit(tube_index, attack_type)
 	$AttackCooldown.start()
 	can_fire = false
 	_play_attack_animation()

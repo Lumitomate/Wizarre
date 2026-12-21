@@ -80,3 +80,19 @@ les signaux ne allaient nulle part (HUD figé aux dernières valeurs de
 l'ancien sorcier) — le rebranchage se fait via `brancher_sorcier`
 (`sorcerer_corpse.gd`), et tout futur respawn devra faire de même
 (cf. `docs/agents/hud.md`).
+
+## 5. Test headless : état STABLE asserté par attente bornée, jamais à un timer fixe
+
+Un test qui asserte un état de stabilisation (corps posé, gelé, revenu
+dans une cavité) à un instant fixe (`await create_timer(N)` puis check)
+est instable : la durée de stabilisation varie avec la charge, et le
+test passe/échoue au gré des runs — voire force dix lancements d'A/B
+pour démêler « instabilité » et « régression ». La règle du dépôt (cf.
+`docs/agents/checks.md`, section Design de test) : le test poll l'état
+via une attente BORNÉE sur l'invariant (« ça finit par se poser dans
+les 15 s »), pas « posé à t=3,0 s ». **Règle de revue** : tout nouveau
+`create_timer` suivi d'une assertion d'état stable est un signe
+d'alerte — demander l'attente bornée. Patron canonique :
+`_attendre_pose` de `tests/test_hud_ammo_spawn.gd` ; exemple concret de
+correction : sa section ANTI-ÉVASION (secousse), convertie d'un check
+à t fixe vers `_attendre_pose(hud, tube, 15.0)`.

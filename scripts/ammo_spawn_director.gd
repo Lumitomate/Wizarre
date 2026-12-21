@@ -38,12 +38,25 @@ func _ready() -> void:
 	$Cycle.start()
 
 
-# Arrête le cycle de tir des munitions (statut requis entre les vagues
-# ou au passage au shop : cf. level.gd / _on_enemy_killed).
+## Gèle (ou relance) le cycle de tir des munitions. Point d'entrée UNIQUE
+## pour level.gd (cinématique d'arrivée, fin de vague) et boss_controller.gd
+## (ouverture de la porte) : contrairement à set_process sur les spawners —
+## qui n'ont ni _process ni _physics_process — le contrôle réel du tir, c'est
+## le Timer Cycle. NB : le dégel repart un cycle COMPLET (temps restant non
+## préservé), invisible en jeu tant que les gels durent plus d'un cycle.
+func set_frozen(frozen: bool) -> void:
+	if frozen:
+		$Cycle.stop()
+	else:
+		$Cycle.start()
+	set_physics_process(not frozen)
+	set_process(not frozen)
+
+
+## Arrête le cycle de tir (statut requis entre les vagues ou au passage
+## au shop : cf. level.gd / _on_enemy_killed).
 func stop_spawning() -> void:
-	$Cycle.stop()
-	set_physics_process(false)
-	set_process(false)
+	set_frozen(true)
 
 
 func _on_cycle_timeout() -> void:
@@ -97,7 +110,8 @@ func _poids_du_cycle() -> Array[float]:
 	return poids
 
 
-## Sorciers en jeu, valides (lecture non typée : cf. gambling_machine.gd).
+## Sorciers en jeu, valides (accès via PlayerManager, source de vérité des
+## joueurs actifs — cf. gambling_machine.gd pour le même patron).
 func _sorciers_actifs() -> Array[Sorcerer]:
 	var sorciers: Array[Sorcerer] = []
 	for controller_id in PlayerManager.active_player_ids():

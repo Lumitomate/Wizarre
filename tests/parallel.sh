@@ -5,9 +5,12 @@
 #
 # Usage : tests/parallel.sh [workers]     (4 par défaut)
 #
-# Un godot --headless --quit warm-up précède le lancement : il charge le
+# Un godot --headless --import warm-up précède le lancement : il charge le
 # projet complet et évite que les workers se marchent dessus en (ré)écrivant
-# les caches de .godot au même moment. La suite ne tourne QU'UNE FOIS : le
+# les caches de .godot au même moment. --import (et non --quit, comme la CI)
+# met AUSSI à jour le cache des class_name — sans lui, un test lançé à la
+# main juste après la création d'un fichier échoue à tort « Identifier not
+# found » (cf. docs/agents/checks.md). La suite ne tourne QU'UNE FOIS : le
 # résultat est mis en mémoire tampon, affiché trié, puis compté.
 # ─────────────────────────────────────────────────────────────────────────
 set -u
@@ -15,7 +18,7 @@ cd "$(dirname "$0")/.."
 
 WORKERS="${1:-4}"
 
-"${GODOT:-godot}" --headless --quit > /dev/null 2>&1
+"${GODOT:-godot}" --headless --import > /dev/null 2>&1
 
 resultats=$(mktemp)
 trap 'rm -f "$resultats"' EXIT

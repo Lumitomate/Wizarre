@@ -204,21 +204,12 @@ func _on_cinematique_terminee() -> void:
 	_cycle_oeil()
 
 
-## Gèle (ou libère) les spawners de munitions de la salle (répliqué de
-## level.gd _set_spawners_frozen, partie munitions)
+## Gèle (ou libère) le cycle de tir des munitions de la salle : délègue au
+## director (set_frozen dans ammo_spawn_director.gd — même mécanisme que
+## level.gd _set_spawners_frozen, sans duplication).
 func _geler_spawners_munitions(frozen: bool) -> void:
-	for spawner in get_tree().get_nodes_in_group("ammo_spawner_group"):
-		spawner.set_physics_process(not frozen)
-		spawner.set_process(not frozen)
 	for director in get_tree().get_nodes_in_group("ammo_spawn_director_group"):
-		director.set_physics_process(not frozen)
-		director.set_process(not frozen)
-		var timer: Timer = director.get_node_or_null("Cycle")
-		if timer != null:
-			if frozen:
-				timer.stop()
-			else:
-				timer.start()
+		director.set_frozen(frozen)
 
 
 ## Sortie de la salle du boss : vers la boutique (répliqué de level.gd

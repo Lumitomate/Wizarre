@@ -6,7 +6,7 @@ extends SceneTree
 ## droite, haut ouvert) déduits du rectangle englobant.
 
 const POLY := [
-	-7, -13, -7, 13, 19, 13, 19, -13, 22, -16, 22, 16, -17, 16, -17, -16, -10, -16,
+	-4, -13, -4, 13, 19, 13, 19, -13, 22, -16, 22, 16, -17, 16, -17, -16, -10, -16,
 ]
 
 

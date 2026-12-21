@@ -16,6 +16,13 @@ class_name Cabin extends Node2D
 ## Les appuis de boutons sont poussés par appui_bouton() : en jeu depuis
 ## _process, dans les tests directement (lit_entree = false).
 ##
+## Garder un bouton d'attaque appuyé (ou le mash, appuis rapprochés)
+## ACCÉLÈRE le rituel — avant ET après la sélection du tube :
+## fermeture de la porte, explosion, bras, tuyaux et réouverture
+## (facteur BOOST_RITUEL, lissé pour éviter les à-coups). SEUL le
+## remplissage de la barre n'est pas accélérable : il avance toujours à
+## vitesse normale.
+##
 ## Une cabine peut être VERROUILLÉE (verrouillee, ex. l'épreuve des
 ## plaques de pression du magasin reflex) : portes fermées, entrée et
 ## murs bloqués, jusqu'à l'appel de ouvrir() — alors les portes s'ouvrent
@@ -65,6 +72,15 @@ const FADE_ICONES := 0.2
 ## frame 0 de la lumière est vide ; sans cette rampe, l'allumage saute
 ## d'un coup à la frame 1, déjà à moitié opaque).
 const FONDU_LUMIERE := 0.18
+## Facteur d'accélération du rituel quand un bouton d'attaque est tenu
+## appuyé ou mashé (cf. en-tête de classe).
+const BOOST_RITUEL := 1.5
+## Durée (s) pendant laquelle un appui isolé compte encore comme un mash
+## actif (le bouton peut être relâché entre deux taps).
+const FENETRE_MASH := 0.35
+## Vitesse (unités/s) de montée/descente du facteur d'accélération, pour
+## éviter les à-coups quand le boost s'active ou se relâche.
+const VITESSE_BOOST := 8.0
 
 @onready var _pipes: Array[Pipe] = [$"Pipe Fossil", $"Pipe energy", $"Pipe tainted"]
 @onready var _box: AnimatedSprite2D = $AnimatedSprite2D_box
@@ -107,6 +123,16 @@ var verrouillee := false
 
 var _appuye: Array[bool] = [false, false, false]
 var _charge: Array[float] = [0.0, 0.0, 0.0]
+## Facteur d'accélération courant (1.0 = vitesse normale), lissé vers sa
+## cible (BOOST_RITUEL si bouton tenu ou mash récent, sinon 1.0).
+var _vitesse := 1.0
+## Temps restant (s) de la fenêtre de mash (rafraîchi à chaque appui).
+var _mash := 0.0
+## Confirmation différée : la barre a atteint 1.0 avant que les tuyaux
+## soient en place (possible avec le boost) — on confirme le tube
+## mémorisé dès qu'ils le sont.
+var _confirmation_en_attente := false
+var _tube_en_attente := -1
 var _duree_charge := 1.0
 ## Nombre de frames VISIBLES de la lumière (on retire la frame 0, vide).
 var _nb_frames_lumiere := 6
@@ -125,6 +151,9 @@ var _frame_sac_cache := 0
 ## Tweens de fondu en cours, par icône (pour tuer un fondu précédent).
 var _tweens_icones: Dictionary = {}
 var _positions_tuyaux: Array[Vector2] = []
+## Tweens de glissement des tuyaux en cours (suivis pour appliquer le
+## boost d'accélération ; nettoyés à chaque (re)lancement).
+var _tweens_tuyaux: Array[Tween] = []
 var _murs: Array[StaticBody2D] = []
 var _explosion_finie := false
 var _tuyau_sorti := false
@@ -170,14 +199,23 @@ func _process(delta: float) -> void:
 		Etat.OCCUPIED:
 			_lire_entree()
 			_avancer_charge(delta)
+			if _confirmation_en_attente and _tuyaux_en_place():
+				_confirmation_en_attente = false
+				_confirmer(_tube_en_attente)
 			_maj_sac()
-		Etat.CONFIRMING:
+			_actualiser_vitesse(delta)
+		Etat.CONFIRMING, Etat.INSTALLING, Etat.RETRACTING, Etat.DONE:
+			# L'entrée continue d'être lue après le choix : tenir ou masher
+			# un bouton accélère le reste du rituel.
+			_lire_entree()
+			_actualiser_vitesse(delta)
 			# L'objet posé disparaît à la frame 3 de l'explosion
-			if objet != null and is_instance_valid(objet) and objet.visible \
+			if etat == Etat.CONFIRMING and objet != null \
+					and is_instance_valid(objet) and objet.visible \
 					and _explosion.frame >= 3:
 				objet.visible = false
-		Etat.INSTALLING:
-			_surveiller_bras()
+			if etat == Etat.INSTALLING:
+				_surveiller_bras()
 
 
 # --- API publique (seams) ---
@@ -221,6 +259,7 @@ func entrer(s: Sorcerer) -> void:
 		return
 	sorcier = s
 	sorcier.cabin_lock = true
+	_reinitialiser_vitesse()
 	# Un tube levé à l'entrée (sélection pour attraper un objet) doit être
 	# rabattu : le sac va être masqué pendant le rituel, et à sa
 	# réapparition aucun tube ne doit rester levé (cf. test
@@ -240,13 +279,16 @@ func entrer(s: Sorcerer) -> void:
 
 ## Appui/relâchement d'un bouton d'attaque (0/1/2). En jeu, _process lit
 ## PlayerInput et le pousse ici ; les tests l'appellent directement.
+## Chaque bord montant rafraîchit la fenêtre de mash (boost du rituel),
+## quel que soit l'état ; la CHARGE elle-même ne s'ouvre qu'une fois la
+## porte fermée (et les tuyaux sortis).
 func appui_bouton(tube: int, enfonce: bool) -> void:
 	if tube < 0 or tube >= 3:
 		return
-	# Le choix ne s'ouvre qu'une fois la porte fermée (et les tuyaux sortis).
-	if etat != Etat.OCCUPIED or not _porte_fermee:
-		return
+	var bord_montant := enfonce and not _appuye[tube]
 	_appuye[tube] = enfonce
+	if bord_montant:
+		_mash = FENETRE_MASH
 
 
 ## Vrai quand la cabine n'a plus de power-up (utilisée, ou couloir scellé).
@@ -356,6 +398,7 @@ func _ouvrir_portes() -> void:
 # --- Tuyaux, icônes ---
 
 func _sortir_tuyaux() -> void:
+	_tweens_tuyaux.clear()
 	for i in range(3):
 		var p := _pipes[i]
 		if sorcier != null:
@@ -369,6 +412,7 @@ func _sortir_tuyaux() -> void:
 ## leur rentrée complète avant d'ouvrir la porte).
 func _replier_tuyaux() -> Tween:
 	var t := create_tween()
+	_tweens_tuyaux = [t]
 	t.set_parallel(true)
 	for i in range(3):
 		_pipes[i].reset_display()
@@ -381,6 +425,7 @@ func _replier_tuyaux() -> Tween:
 ## `delai` secondes (léger décalage gauche → droite à la sortie).
 func _glisser_tuyau(p: Pipe, cible: Vector2, delai: float = 0.0) -> void:
 	var t := create_tween()
+	_tweens_tuyaux.append(t)
 	t.tween_property(p, "position", cible, DUREE_SORTIE_TUYAUX)\
 		.set_delay(delai)\
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -433,6 +478,54 @@ func _estomper(icone: AnimatedSprite2D, cible: float, cacher: bool) -> void:
 		t.tween_callback(func() -> void: icone.visible = false)
 
 
+# --- Boost du rituel (maintien / mash d'un bouton) ---
+
+## Cible du facteur d'accélération : BOOST_RITUEL tant qu'un bouton
+## d'attaque est tenu ou qu'un mash est récent, sinon vitesse normale.
+## Hors rituel (pas de sorcier enfermé), toujours vitesse normale. Le
+## remplissage de la barre (OCCUPIED, porte fermée, avant confirmation)
+## n'est JAMAIS accéléré : la charge avance toujours à vitesse normale.
+func _cible_vitesse() -> float:
+	if sorcier == null or not is_instance_valid(sorcier):
+		return 1.0
+	if etat == Etat.OCCUPIED and _porte_fermee:
+		return 1.0
+	for t in range(3):
+		if _appuye[t]:
+			return BOOST_RITUEL
+	return BOOST_RITUEL if _mash > 0.0 else 1.0
+
+
+## Fait glisser le facteur courant vers sa cible (montée et descente
+## progressives pour éviter les à-coups) et l'applique aux animations.
+func _actualiser_vitesse(delta: float) -> void:
+	_mash = maxf(_mash - delta, 0.0)
+	_vitesse = move_toward(_vitesse, _cible_vitesse(), delta * VITESSE_BOOST)
+	_appliquer_vitesse()
+
+
+## Applique le facteur courant : sprites animés du rituel (porte, ombre,
+## explosion, bras, tuyaux) et tweens de glissement en cours.
+func _appliquer_vitesse() -> void:
+	_porte.speed_scale = _vitesse
+	_box.speed_scale = _vitesse
+	_explosion.speed_scale = _vitesse
+	_bras.speed_scale = _vitesse
+	for p in _pipes:
+		p.anim_sprite.speed_scale = _vitesse
+	for t in _tweens_tuyaux:
+		if t.is_valid():
+			t.set_speed_scale(_vitesse)
+
+
+## Retour à la vitesse normale (fin du rituel, sorcier ressorti) : les
+## échelles resteraient sinon figées à leur dernière valeur.
+func _reinitialiser_vitesse() -> void:
+	_vitesse = 1.0
+	_mash = 0.0
+	_appliquer_vitesse()
+
+
 # --- Charge des lumières ---
 
 func _lire_entree() -> void:
@@ -443,14 +536,36 @@ func _lire_entree() -> void:
 
 
 func _avancer_charge(delta: float) -> void:
+	# Vitesse normale, TOUJOURS : le boost du rituel ne s'applique pas
+	# au remplissage de la barre.
 	var pas := delta / maxf(_duree_charge, 0.001)
 	for t in range(3):
+		if _charge[t] >= 1.0:
+			# Barre pleine (confirmation en attente des tuyaux) : on ne la
+			# vide pas, elle reste affichée pleine jusqu'à la confirmation.
+			continue
 		var avant := _charge[t]
 		_charge[t] = clampf(_charge[t] + (pas if _appuye[t] else -pas), 0.0, 1.0)
 		_actualiser_bouton_lumiere(t)
 		if avant < 1.0 and _charge[t] >= 1.0:
-			_confirmer(t)
+			if _tuyaux_en_place():
+				_confirmer(t)
+			else:
+				# La barre a fini avant les tuyaux (possible avec le boost) :
+				# on confirme dès qu'ils sont en place.
+				_tube_en_attente = t
+				_confirmation_en_attente = true
 			return
+
+
+## Vrai quand les 3 tuyaux ont fini leur glissement de sortie (marge
+## d'un demi-pixel).
+func _tuyaux_en_place() -> bool:
+	for i in range(3):
+		if _pipes[i].position.distance_squared_to(
+				_positions_tuyaux[i] + Vector2(0.0, -SORTIE_TUYAUX)) > 0.25:
+			return false
+	return true
 
 
 ## La frame 0 est VIDE : on ne s'en sert que pour l'état éteint. Dès que
@@ -522,17 +637,20 @@ func _surveiller_bras() -> void:
 		_icone_receptacle.visible = false
 	if f >= 63 and not _marque_63:
 		_marque_63 = true
-		_pipes[_tube_choisi].set_spell({
-			"attack_type": _type_choisi,
-			"attack_tier": _tier_choisi,
-		})
-		# L'icône est dans le tube : les lumières ont fini leur rôle (on
-		# masque les trois, une lumière secondaire à moitié allumée ne doit
-		# pas rester affichée).
+		# Cohérence visuelle : l'ancienne icône du tube quitte la scène à
+		# la frame 63 ; la nouvelle n'arrive qu'à la frame 83 (ci-dessous).
+		_pipes[_tube_choisi].set_spell({})
+		# L'ancien sort a quitté le tube : les lumières ont fini leur rôle
+		# (on masque les trois, une lumière secondaire à moitié allumée ne
+		# doit pas rester affichée).
 		for lumiere in _boutons_lumiere:
 			lumiere.visible = false
 	if f >= 86 and not _marque_86:
 		_marque_86 = true
+		_pipes[_tube_choisi].set_spell({
+			"attack_type": _type_choisi,
+			"attack_tier": _tier_choisi,
+		})
 		_poser_icone(_icones_panneau[_tube_choisi], _type_choisi, true)
 
 
@@ -589,6 +707,7 @@ func _on_body_entered(body: Node2D) -> void:
 func _on_body_exited(body: Node2D) -> void:
 	if etat == Etat.DONE and body == sorcier:
 		etat = Etat.INERT
+		_reinitialiser_vitesse()
 		# Le sorcier est sorti : la porte retrouve son z_index de base.
 		_porte.z_index = _z_porte_base
 		sorcier_sorti.emit(body as Sorcerer)

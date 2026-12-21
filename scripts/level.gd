@@ -57,18 +57,11 @@ func _set_spawners_frozen(frozen: bool) -> void:
 		# Gel complet : timer + animation en cours (une vague déjà
 		# programmée sinon apparaîtrait pendant l'ouverture de la porte)
 		spawner.set_spawning_frozen(frozen)
-	for spawner in get_tree().get_nodes_in_group("ammo_spawner_group"):
-		spawner.set_physics_process(not frozen)
-		spawner.set_process(not frozen)
+	# Munitions : le seul contrôle réel, c'est le Timer du director
+	# (les spawners n'ont ni _process ni _physics_process — cf. set_frozen
+	# dans ammo_spawn_director.gd).
 	for director in get_tree().get_nodes_in_group("ammo_spawn_director_group"):
-		director.set_physics_process(not frozen)
-		director.set_process(not frozen)
-		var timer: Timer = director.get_node_or_null("Cycle")
-		if timer != null:
-			if frozen:
-				timer.stop()
-			else:
-				timer.start()
+		director.set_frozen(frozen)
 
 
 ## Fin de la cinématique d'arrivée : les spawners démarrent

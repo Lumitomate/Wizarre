@@ -34,6 +34,11 @@ enum EnergyType {
 	Pure,
 	Tainted
 }
+# CONTRAT : l'ordre ci-dessus EST l'ordre des tubes du sorcier
+# (Sorcerer.energy_counts : Fossil = tube 0, Pure = tube 1, Tainted = tube 2).
+# Réordonner ces membres casserait le compteur, le HUD et le biais de
+# manque du AmmoSpawnDirector — ne pas toucher sans lire
+# ammo.gd, hud_players_info.gd et ammo_spawn_director.gd.
 
 # Familles d'attaque des objets de boutique. Noms historiques de couleurs
 # (red/blue/yellow) renommés vers les énergies correspondantes ; les

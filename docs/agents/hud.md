@@ -66,13 +66,59 @@ fondu FIFO de la plus ancienne consommée, remplissage par chute).
    `collider_radius = 6.5` (`hud_ammo_body.gd`, commentaire détaillé) —
    une taille d'origine ferait déborder la pile, contrainte géométrique,
    pas un réglage.
+5. **Pose validée (anti-rebord)** : à la stabilisation, le HUD VÉRIFIE
+   que la munition est posée DANS la cavité (`_dans_zone_receptacle`,
+   test en coordonnées du polygone VIVANT des parois — son
+   `global_transform` intègre le zoom 1,4 recalculé après `_ready`, donc
+   immunisé contre le décalage layout/monde physique ; le rayon effectif
+   y vaut `RAYON_MUNITION_HUD / échelle`). Sinon — posée à plat sur le
+   rebord du réceptacle (bug historique « munition bloquée en haut du
+   réservoir » : la lèvre plate au-dessus de l'ouverture offre une pose
+   parfaitement stable), gelée en l'air par le garde-fou de délai, ou
+   échappée du panneau — la pose est REFUSÉE : munition renvoyée au
+   point de lâcher (téléport différé, APRÈS `relancer()` qui la
+   réveille : un corps endormi ignore les téléports) et retente sa
+   chute. Garde-fou anti-boucle : 6 refus → gel de secours. Les corps
+   relâchés par `_reconcilier_munitions` passent aussi par `relancer()`
+   (pas un simple `freeze = false`) pour repasser par cette validation
+   et se regeler une fois reposés.
+6. **Pose confirmée** : dans `hud_ammo_body.gd`, la stabilisation exige
+   lenteur + contact SOUTENUS pendant `settle_confirm_time` (0,12 s) —
+   une lenteur brève au sommet d'un rebond, ou posée sur une voisine
+   encore en train de tomber, ne doit pas geler la munition en l'air
+   (même famille de bug que le point 5).
 
 ## Effets liés
 
 - Vol du ramassage : `fly_ammo_in` (fantôme z+100, 0,2 s) ;
+- **Consommation instantanée d'un tir** : la gerbe d'étincelles
+  (`HudAmmoBrule`) puis relancer de TOUTES les munitions restantes du
+  tube (`_on_munition_consommee`) — celles posées sur la munition
+  retirée perdaient leur support et restaient gelées en l'air («
+  munitions qui ne touchent plus le fond »). La réconciliation différée
+  d'`ammo_changed` ne le fait pas : le corps retiré n'y est déjà plus
+  compté, elle ne voit aucun excédent ;
 - Tir à vide : signal `tentative_sans_munition` (sorcier) → flash rouge +
   tremblement de la gemme (`_on_tentative_sans_munition`, via `offset`
   du sprite : la physique ne bouge pas) ;
 - Ramassage réceptacle plein : la munition du niveau se désintègre en
   particules de lumière montantes (`DesintegrationLumineuse.spawn`,
   patron `ImpactExplosion`).
+- **Consommation par un tir qui part** : signal `munition_consommee
+  (tube_index, attack_type)` (sorcier, émis APRÈS `ammo_changed`) → la
+  plus ancienne munition du tube disparaît INSTANTANÉMENT dans une gerbe
+  d'étincelles à la couleur de l'élément (`HudAmmoBrule.spawn` dans
+  `hud_players_info.gd::_on_munition_consommee`, rampe via
+  `ImpactExplosion.rampe_pour_type`). Le fondu de `_reconcilier_munitions`
+  reste réservé aux réalignements cosmétiques du compteur : retirer la
+  méta `tube` AVANT la réconciliation différée est ce qui empêche le
+  double retrait.
+- `HudAmmoBrule` (scripts/hud_ammo_brule.gd) : pur visuel, zéro
+  physique, auto-supprimé après 0,45 s. Couleur = nuance VIVE centrale
+  de la rampe, saturation renforcée ×1,6 (`_saturer`) — sans quoi
+  lumière (jaune) et glace (bleu) se ressemblent en additif. Opacité en
+  palier : alpha 1 pendant 60 % de la vie puis fondu rapide. Mouvement :
+  giclée radiale freinée puis poussée vers le haut (FLOTTAISON). Y
+  référencer le script via PRELOAD — règle générale pour tout nouveau
+  script, cf. `docs/agents/checks.md` (Nouveau script avec
+  `class_name`).

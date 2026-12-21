@@ -6,15 +6,20 @@ Chaque `tests/test_*.tscn` est un test autonome : il se ferme seul avec un
 code de sortie (0 = tout passe, 1 = échec d'assertion). Lancer un test :
 
 ```sh
-godot --headless res://tests/test_parcours.tscn
+timeout 120 godot --headless res://tests/test_parcours.tscn
 ```
 
 Lancer toute la suite :
 
 ```sh
-for t in tests/test_*.tscn; do godot --headless "$t" > /dev/null 2>&1 \
+for t in tests/test_*.tscn; do timeout 120 godot --headless "$t" > /dev/null 2>&1 \
   && echo "pass $t" || echo "ÉCHEC $t"; done
 ```
+
+Le `timeout 120` n'est pas décoratif : un test qui ne démarre pas
+(erreur de parse, crash avant le quit) ne se ferme JAMAIS seul — sans
+timeout, la boucle bloque à l'infini (vu en vrai). Même timeout que
+`parallel.sh` et la CI.
 
 La CI (`.github/workflows/tests.yml`) lance `tests/parallel.sh` (4
 workers, le même mode que le local) à chaque push sur main et à chaque
@@ -31,6 +36,32 @@ Pendant l'itération : lancer seulement les tests ciblés touchés par le
 changement. La suite complète se lance UNE fois en fin de session — en
 parallèle via `tests/parallel.sh [workers]` (4 par défaut, ~4× plus
 rapide que la boucle séquentielle), ou à la main avec la boucle ci-dessus.
+
+## Nouveau script avec `class_name`
+
+Un `class_name` n'est résolu que via le cache de classes global du
+projet (`.godot/global_script_class_cache.cfg`), mis à jour UNIQUEMENT
+par une passe d'import éditeur :
+
+- La CI tourne `--headless --import` avant les tests : elle voit les
+  nouveaux class_name.
+- `tests/parallel.sh` fait la même passe en warm-up : lui aussi.
+- MAIS `--check-only --script` et un test lancé à la main AVANT toute
+  passe d'import échouent À TORT (« Identifier not found ») sur les
+  références au nouveau class_name — le code peut être parfaitement
+  correct. Idem pour les références aux AUTOLOADS (`PlayerManager`,
+  `ShopRouter`, `Global`...) : `--check-only --script` les échoue à
+  tort MÊME après une passe d'import — c'est un autoload, pas un
+  class_name. Le seul check de compilation fiable est
+  `godot --headless --quit` (cf. ci-dessous, « Vérifier qu'un script
+  compile » — c'est le check du hook pre-commit).
+
+Règle : référencer un script par `preload("res://...")` plutôt que par
+son class_name quand c'est possible (le preload marche partout,
+toujours, sans dépendre du cache) ; sinon lancer une passe d'import
+(`godot --headless --import`) après avoir créé le fichier. Un test qui
+ne démarre pas pour cette raison reste bloqué (pas de quit) — d'où les
+timeouts, ci-dessus.
 
 ## Design de test
 

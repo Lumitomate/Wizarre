@@ -243,7 +243,7 @@ func _physics_process(_delta: float) -> void:
 		_check(sorcier.get_node("PipeManager").visible,
 			"le sac réapparaît à l'ouverture de la porte")
 		_check(inst.get_node("Pipe Fossil/Icone").animation == "Icone_AtkL2",
-			"l'icône du tuyau soulevé a été remplacée (frame 63)")
+			"l'icône du tuyau soulevé a été remplacée (frame 86)")
 		_check(not inst.get_node("Icones/IconeReceptacle").visible,
 			"le réceptacle et son icône ont disparu (frame 30)")
 		var lueurs_eteintes := true

@@ -56,7 +56,13 @@ static func from_sorcerer(sorcerer: Sorcerer, p_respawn_delay: float = -1.0) -> 
 	# magasin : sa mort suivante ne re-spawn JAMAIS, et s'il est le
 	# dernier en vie, il déclenche un reset de run depuis la homepage)
 	corpse._respawn_config = {
-		"can_fire": sorcerer.can_fire,
+		# can_fire forcé à true : un cooldown en cours (can_fire=false pendant
+		# 0,4 s après un tir) est un état PASSAGER du corps qui meurt — le
+		# timer AttackCooldown qui le réarme meurt avec lui. En le capturant
+		# tel quel, un joueur mourant pendant son cooldown respawnait avec
+		# can_fire=false à jamais (plus aucune attaque possible sur la
+		# homepage, reproductible en spammant l'attaque puis en mourant).
+		"can_fire": true,
 		"tubes_selectable": sorcerer.tubes_selectable,
 		"in_homepage": sorcerer.in_homepage,
 	}

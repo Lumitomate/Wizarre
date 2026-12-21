@@ -3,6 +3,19 @@ class_name PlayerInfo extends Control
 # La munition physique du HUD (RigidBody2D qui tombe dans le réceptacle)
 const HUD_AMMO_BODY_SCENE := preload("res://scenes/hud/hud_ammo_body.tscn")
 
+## Effet de combustion d'une munition consommée (étincelles colorées).
+## En PRELOAD et non via le class_name : un nouveau class_name n'est
+## résolu qu'après une passe d'import de l'éditeur — le preload marche
+## partout, toujours.
+const HUD_AMMO_BRULE := preload("res://scripts/hud_ammo_brule.gd")
+
+## Ressource d'icônes de sorts partagée : c'est LA MÊME que les tuyaux
+## du sac, la cabine, etc. (cf. spell_icons.gd) — un sort donné s'affiche
+## partout avec la même icône. PRELOAD (règle générale, cf.
+## docs/agents/checks.md) : marche sans passe d'import.
+const SPELL_ICONS_FRAMES := preload(
+	"res://scenes/entities/players/sac/tuyau/spell_icons.tres")
+
 # Textures monde standard par tube (Fossil, Pure, Tainted) : utilisées
 # pour le remplissage du réceptacle (compteur restauré, remboursement de
 # tir annulé) et pour le mode test WIZARDE_TEST_HUD_AMMO_SPAWN. Une
@@ -42,15 +55,27 @@ const AMMO_CONTAINERS := [
 	"HudFosil/AmmoFosil", "HudPure/AmmoPure", "HudTainted/AmmoTainted",
 ]
 
-## Plafond de munitions physiques visibles par réceptacle (même valeur que
-## Sorcerer.MAX_ENERGY : un ramassage au-delà ne rentre pas, le compteur
-## étant de toute façon plafonné par le sorcier).
-const MAX_PAR_RECEPTACLE := 4
+## Plafond de munitions physiques visibles par réceptacle : la même
+## valeur que Sorcerer.MAX_ENERGY (le compteur du sorcier est plafonné
+## pareil) — référence directe, donc impossible de désynchroniser. La
+## valeur 4 est aussi une contrainte géométrique : 4 munitions en pile
+## 2×2 remplissent exactement la cavité dessinée de 26 px (cf.
+## hud_ammo_body.gd).
+const MAX_PAR_RECEPTACLE := Sorcerer.MAX_ENERGY
 
 ## Couche de collision (bit 20) réservée à la physique du HUD munitions :
 ## parois dessinées (Parois* dans le .tscn), fonds épais runtime et
 ## munitions. Même valeur cuite dans les scènes.
 const LAYER_MUNITIONS_HUD := 524288
+
+## Rayon de collision d'une munition physique du HUD (unités MONDE) :
+## valeur par défaut de HudAmmoBody.collider_radius (contrainte
+## géométrique 2×2 dans la cavité dessinée de 26 px, cf.
+## hud_ammo_body.gd). Sert à délimiter la zone de pose valide. En
+## coordonnées locales du polygone des parois, le rayon effectif est
+## RAYON / échelle du polygone (le HUD vit sous un zoom, cf.
+## _dans_zone_receptacle).
+const RAYON_MUNITION_HUD := 6.5
 
 ## Conteneur top_level où vit toute la physique du HUD (fonds + munitions).
 ## Un RigidBody2D ne suit pas les changements de transform de ses parents :
@@ -74,6 +99,17 @@ var _containers: Array[Node2D] = []
 var _gemmes: Array[AnimatedSprite2D] = []
 var _positions_locale_tube: Array[Vector2] = []
 
+## Niveau du fond intérieur de chaque cavité (tube_index → y, en
+## coordonnées locales du polygone des parois) : repère pour la zone de
+## pose valide (cf. _dans_zone_receptacle). Rempli par
+## _construire_fond_tube, qui détecte déjà ce fond.
+var _fonds_cavite: Dictionary = {}
+
+## Centre du fond intérieur de chaque cavité (tube_index → Vector2, en
+## coordonnées locales du polygone des parois) : point de pose du dernier
+## recours anti-évasion (cf. _poser_au_fond).
+var _centres_cavite: Dictionary = {}
+
 # Vol de la munition ramassée vers son réceptacle (purement cosmétique : le
 # compteur est déjà à jour quand le vol démarre)
 const FLIGHT_DURATION := 0.2
@@ -84,6 +120,14 @@ const ROUGE_REFUS := Color(1.0, 0.3, 0.3)
 # Tremblements en cours par tube (tube_index → Tween) : un nouvel appui
 # sur un tube déjà en train de trembler relance l'effet proprement.
 var _tremblements: Dictionary = {}
+
+## Sorcier branché (source de vérité des sorts chargés par tube) :
+## injecté par brancher_sorcier, suivi pour afficher les icônes de sorts.
+var _sorcier: Sorcerer = null
+
+## Icônes des sorts chargés (créées au premier usage sur les Marker2D du
+## .tscn), dans l'ordre des tubes — null si le marqueur manque.
+var _icones_sort: Array = []
 
 func _ready() -> void:
 	add_to_group("player_hud_group")
@@ -103,6 +147,53 @@ func _assurer_references() -> void:
 		_gemmes.append(container.get_parent())
 	if test_chute_au_demarrage or OS.get_environment("WIZARDE_TEST_HUD_AMMO_SPAWN") != "":
 		_run_spawn_test()
+	_creer_icones_sort()
+
+
+## Crée (une fois) l'icône du sort chargé de chaque tube, centrée sur le
+## Marker2D posé dans l'éditeur sous le tube voulu. La ressource
+## d'icônes est celle des tuyaux du sac : même sort, même icône partout.
+## L'icône est cachée tant que le tube est vide (cf. _maj_icone_sort).
+func _creer_icones_sort() -> void:
+	for tube_index in range(AMMO_CONTAINERS.size()):
+		var tube: Node2D = _containers[tube_index].get_parent()
+		var marker: Marker2D = tube.get_node_or_null("Marker2D")
+		if marker == null:
+			_icones_sort.append(null)
+			continue
+		var icone := AnimatedSprite2D.new()
+		icone.sprite_frames = SPELL_ICONS_FRAMES
+		icone.texture_filter = TEXTURE_FILTER_NEAREST
+		marker.add_child(icone)
+		_icones_sort.append(icone)
+
+
+## Met à jour l'icône du tube : le sort chargé du sorcier (source de
+## vérité) via la même correspondance d'animations que les tuyaux
+## (SpellIcons.anim_name). Tube vide ou animation inconnue → cachée.
+func _maj_icone_sort(tube_index: int) -> void:
+	if tube_index < 0 or tube_index >= _icones_sort.size():
+		return
+	var icone: AnimatedSprite2D = _icones_sort[tube_index]
+	if icone == null:
+		return
+	var sort: Dictionary = {}
+	if _sorcier != null:
+		sort = _sorcier.spells.get(tube_index, {})
+	var anim := ""
+	if not sort.is_empty():
+		anim = SpellIcons.anim_name(sort.get("attack_type", -1))
+	if anim != "" and icone.sprite_frames.has_animation(anim):
+		icone.visible = true
+		icone.play(anim)
+	else:
+		icone.visible = false
+
+
+## Resynchronise les 3 icônes sur l'état réel du sorcier branché.
+func _maj_toutes_icones_sort() -> void:
+	for tube_index in range(_icones_sort.size()):
+		_maj_icone_sort(tube_index)
 
 
 ## Construit le monde physique du HUD : un conteneur top_level (hors de la
@@ -193,6 +284,9 @@ func _construire_fond_tube(tube_index: int) -> void:
 			droite = maxf(a.x, b.x)
 	if fond == -INF:
 		return  # polygone sans cavité identifiable : on ne rajoute rien
+	_fonds_cavite[tube_index] = fond  # repère pour _dans_zone_receptacle
+	_centres_cavite[tube_index] = Vector2(
+			(gauche + droite) / 2.0, fond)  # pose du dernier recours
 	# Rectangle épais : dessus pile au niveau du fond dessiné, s'étendant
 	# un peu plus bas que la matière dessinée (invisible : un collideur ne
 	# se rend pas).
@@ -278,12 +372,125 @@ func _point_lacher_local() -> Vector2:
 	return Vector2(randf_range(-drop_jitter, drop_jitter), -drop_height)
 
 
-## La munition physique s'est stabilisée dans le réceptacle : gelée sur
-## place (pile stable), elle Y RESTE — elle ne s'effacera que lorsque le
-## sorcier consommera une munition du tube (signal ammo_changed, cf.
-## _reconcilier_munitions).
+## La munition est-elle posée DANS la cavité du réceptacle ? Test en
+## coordonnées du POLYGONE VIVANT des parois (son global_transform intègre
+## le zoom du HUD, recalculé après _ready) : immunisé contre le décalage
+## entre le repère du monde physique (figé à la construction) et le
+## layout réel. Validé = centre hors de la matière du polygone, à une
+## hauteur de pile légitime (≤ 3 rayons au-dessus du fond intérieur — la
+## pile 2×2 culmine à 2 rayons) et pas échappée sous le réceptacle.
+## Sinon : posée sur le rebord du réceptacle (la lèvre plate au-dessus de
+## l'ouverture offre une pose parfaitement stable — le bug « munition
+## bloquée en haut du réservoir »), gelée en l'air, ou échappée du
+## panneau. Polygone ou fond indétectable : true (comportement historique).
+func _dans_zone_receptacle(tube_index: int, body: HudAmmoBody) -> bool:
+	var poly := _polygone_parois(_gemmes[tube_index])
+	if poly == null or poly.polygon.size() < 3 or not _fonds_cavite.has(tube_index):
+		return true
+	var centre: Vector2 = poly.global_transform.affine_inverse() * body.global_position
+	if Geometry2D.is_point_in_polygon(centre, poly.polygon):
+		return false  # dans la matière (paroi ou fond)
+	var echelle: float = poly.global_transform.get_scale().x
+	var rayon: float = RAYON_MUNITION_HUD / maxf(absf(echelle), 0.01)
+	var fond: float = _fonds_cavite[tube_index]
+	if centre.y < fond - 3.0 * rayon - 1.0:
+		return false  # posée sur le rebord ou en l'air au-dessus de la cavité
+	if centre.y > fond + rayon:
+		return false  # échappée sous le réceptacle
+	return true
+
+
+## La munition physique se déclare stabilisée : le HUD vérifie qu'elle est
+## posée DANS la cavité (zone valide + contact réel) avant de la geler.
+## Sinon — posée à plat sur le rebord du réceptacle (le bug « munition
+## bloquée en haut du réservoir » : la lèvre plate au-dessus de l'ouverture
+## offre une pose parfaitement stable), gelée en l'air par le garde-fou de
+## délai, ou échappée hors du panneau — la pose est REFUSÉE : la munition
+## est renvoyée au point de lâcher (petit saut, rare) et retente sa chute.
+## Garde-fou anti-boucle : au-delà de 4 refus (rebonds qui rééjectent la
+## munition à chaque téléport), pose forcée AU FOND de la cavité —
+## garantissant qu'aucune munition ne reste jamais hors du réceptacle
+## (cf. _poser_au_fond).
 func _on_ammo_body_stabilized(body: HudAmmoBody) -> void:
+	var tube: int = body.get_meta("tube", -1)
+	if tube < 0 or tube >= AMMO_CONTAINERS.size():
+		body.geler()  # corps en cours d'effacement : peu importe sa pose
+		return
+	var dans_zone := _dans_zone_receptacle(tube, body)
+	if dans_zone and body.est_en_contact():
+		body.geler()
+		return
+	body.essais += 1
+	if body.essais >= 4:
+		_poser_au_fond(body, tube)
+		return
+	if dans_zone:
+		body.relancer()  # en lévitation dans la cavité : elle retombe seule
+	else:
+		# Différé : on ne téléporte pas un RigidBody2D pendant sa
+		# _physics_process (signal émis depuis là).
+		_relocaliser_munition.call_deferred(body, tube)
+
+
+## Dernier recours anti-évasion : une munition refusée plusieurs fois (ses
+## rebonds la rééjectent de la cavité à chaque téléport) est posée
+## DIRECTEMENT au fond de sa cavité, au centre, et gelée là — aucune
+## munition ne reste jamais hors du réceptacle.
+func _poser_au_fond(body: HudAmmoBody, tube_index: int) -> void:
+	var poly := _polygone_parois(_gemmes[tube_index])
+	if poly == null or poly.polygon.size() < 3 or not _centres_cavite.has(tube_index):
+		body.geler()  # cavité indétectable : comportement historique
+		return
+	var echelle: float = maxf(absf(poly.global_transform.get_scale().x), 0.01)
+	var rayon: float = RAYON_MUNITION_HUD / echelle
+	var centre: Vector2 = _centres_cavite[tube_index]
+	# Choix d'un emplacement LIBRE (fonder au milieu d'une voisine ferait
+	# éjecter les corps autour par le serveur physique) : rangée du bas au
+	# centre, sinon rangée du haut — la pile 2×2 couvre les deux.
+	var autres: Array = []
+	for enfant in _monde_physique.get_children():
+		if enfant is RigidBody2D and enfant != body \
+				and enfant.get_meta("tube", -1) == tube_index:
+			autres.append(poly.global_transform.affine_inverse()
+					* enfant.global_position)
+	var candidats := [
+		Vector2(centre.x, centre.y - rayon),
+		Vector2(centre.x, centre.y - 3.0 * rayon),
+	]
+	var libre := false
+	var pose: Vector2 = candidats[0]
+	for candidat: Vector2 in candidats:
+		libre = true
+		for autre: Vector2 in autres:
+			if autre.distance_to(candidat) < 2.0 * rayon - 0.5:
+				libre = false
+				break
+		if libre:
+			pose = candidat
+			break
+	body.relancer()  # dégèle/réveille : un corps gelé n'obéit pas
+	body.position = _monde_physique.global_transform.affine_inverse() \
+			* poly.to_global(pose)
+	body.linear_velocity = Vector2.ZERO
+	body.angular_velocity = 0.0
 	body.geler()
+
+
+## Renvoie une munition refusée au point de lâcher du tube (juste
+## au-dessus de la cavité, centrée) et la laisse retomber. Cible calculée
+## en coordonnées MONDE via le nœud Ammo* vivant (immunisé contre le
+## décalage layout/monde physique), puis convertie dans le repère du monde
+## physique où vivent les body.position.
+func _relocaliser_munition(body: HudAmmoBody, tube_index: int) -> void:
+	body.relancer()  # réveille le corps : un corps endormi ignore le
+					 # téléport (le serveur physique restaure son ancien état)
+	var cible: Vector2 = _containers[tube_index].to_global(_point_lacher_local())
+	body.position = _monde_physique.global_transform.affine_inverse() * cible
+	# SANS ÇA, un corps échappé en chute rapide est retéléporté en
+	# conservant sa vitesse : il traverse la cavité, rebondit hors du
+	# réceptacle et repart — cycle de téléports à vitesse croissante.
+	body.linear_velocity = Vector2.ZERO
+	body.angular_velocity = 0.0
 
 
 ## Corps de munitions actuellement visibles dans le réceptacle du tube
@@ -329,10 +536,13 @@ func _reconcilier_munitions(tube_index: int) -> void:
 		body.remove_meta("tube")  # ne sera plus comptée pendant son fondu
 		body.fade_out(fade_duration)
 	if excedent > 0:
-		# Le corps effacé pouvait porter la pile : on relâche les autres
-		# pour qu'ils retombent et se restackent.
+		# Le corps effacé pouvait porter la pile : on relance les autres
+		# pour qu'ils retombent et se restackent — relancer (et pas un
+		# simple freeze = false) remet aussi leurs compteurs de
+		# stabilisation à zéro : ils repasseront par la vérification de
+		# zone et se regèleront une fois reposés.
 		for i in range(excedent, corps_du_tube.size()):
-			corps_du_tube[i].freeze = false
+			corps_du_tube[i].relancer()
 	var manquantes: int = cible - corps_du_tube.size() - _en_vol[tube_index]
 	for i in range(maxi(manquantes, 0)):
 		spawn_ammo_body(tube_index, TEXTURES_TUBES[tube_index])
@@ -380,17 +590,30 @@ func set_bg_color(color_id: GlobalEnum.SorcererColor):
 ## le compteur de munitions et les vies restent figés aux dernières
 ## valeurs de l'ancien sorcier.
 func brancher_sorcier(player: Sorcerer) -> void:
+	_sorcier = player
 	if not player.ammo_changed.is_connected(_on_ammo_changed):
 		player.ammo_changed.connect(_on_ammo_changed)
+	if not player.munition_consommee.is_connected(_on_munition_consommee):
+		player.munition_consommee.connect(_on_munition_consommee)
 	if not player.tentative_sans_munition.is_connected(_on_tentative_sans_munition):
 		player.tentative_sans_munition.connect(_on_tentative_sans_munition)
 	if not player.life_changed.is_connected(_on_life_changed):
 		player.life_changed.connect(_on_life_changed)
+	if not player.spell_changed.is_connected(_on_spell_changed):
+		player.spell_changed.connect(_on_spell_changed)
 	# Resynchronise l'affichage sur l'état réel du sorcier (au respawn :
 	# valeurs par défaut, vies rechargées).
 	ammo_counts = player.energy_counts.duplicate()
 	lives = player.lives
 	refresh_status()
+	_maj_toutes_icones_sort()
+
+
+## Sort chargé dans un tube (émis par set_attack) : met à jour l'icône
+## du tube (le dictionnaire est déjà lu depuis le sorcier, source de
+## vérité — paramètre ignoré).
+func _on_spell_changed(tube_index: int, _spell: Dictionary) -> void:
+	_maj_icone_sort(tube_index)
 
 
 func _on_ammo_changed(tube_index: int, ammo_amount: int):
@@ -402,7 +625,41 @@ func _on_ammo_changed(tube_index: int, ammo_amount: int):
 	# donc pas la munition en cours de vol. Consommation comme remboursement
 	# passent tous deux par ici.
 	_reconcilier_munitions.call_deferred(tube_index)
-	
+
+## Munition consommée par un tir qui part réellement (signal
+## munition_consommee du sorcier) : la plus ancienne munition physique du
+## tube disparaît INSTANTANÉMENT dans une petite gerbe d'étincelles à la
+## couleur de l'élément de l'attaque — pas le fondu, réservé aux
+## réalignements cosmétiques du compteur (cf. _reconcilier_munitions).
+## Les étincelles sont purement décoratives : elles vivent dans le monde
+## physique du HUD (PhysiqueHUD, z 800) mais ignorent la physique.
+## ORDRE : le sorcier émet ce signal APRÈS ammo_changed, dont la
+## réconciliation est différée — le corps est donc déjà retiré (méta
+## enlevée) quand elle court, qui ne fond alors personne.
+func _on_munition_consommee(tube_index: int, attack_type: int) -> void:
+	if tube_index < 0 or tube_index >= AMMO_CONTAINERS.size():
+		return
+	if _monde_physique == null:
+		return
+	var corps := _corps_du_tube(tube_index)
+	if corps.is_empty():
+		# Rien à brûler (monde pas encore construit, compteur déjà aligné) :
+		# la réconciliation différée fera le fondu de secours.
+		return
+	var body: HudAmmoBody = corps[0]  # la plus ancienne d'abord
+	body.remove_meta("tube")  # ne sera plus comptée par la réconciliation
+	HUD_AMMO_BRULE.spawn(_monde_physique, body.position,
+			ImpactExplosion.rampe_pour_type(attack_type))
+	body.queue_free()
+	# Les gelées posées SUR la munition retirée perdaient leur support et
+	# restaient gelées en l'air (« munitions qui ne touchent plus le fond »)
+	# : on les relance toutes pour qu'elles retombent et se restackent au
+	# fond — elles repasseront par la validation de pose en se regelant.
+	# La réconciliation différée d'ammo_changed ne s'en charge pas : le
+	# corps retiré n'y est déjà plus compté, elle ne voit aucun excédent.
+	for i in range(1, corps.size()):
+		corps[i].relancer()
+
 func _on_life_changed(amount: int) -> void:
 	lives = amount
 	refresh_status()

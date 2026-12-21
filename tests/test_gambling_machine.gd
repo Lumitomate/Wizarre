@@ -154,13 +154,21 @@ func _test_plaques() -> void:
 	# Le pilier ENTIER (corps solide) descend ; le sprite enfant suit.
 	_check(absf(pilier.position.y - (base_y + profondeur)) < 0.5,
 		"plaque : le pilier suit la profondeur")
-	# Relâchée avant le fond → remontée, rien ne se lance
+	# Relâchée avant le fond → remontée ; le circuit d'énergie (lumière)
+	# s'était rempli pendant l'enfoncement, il se VIDE en arrière jusqu'à
+	# frame 0 (au-dessus, un chèque rapide que la frame a avancé)
+	var frame_pleine := machine._lumieres()[0].frame
+	_check(frame_pleine > 0,
+		"énergie : la lumière se remplit pendant l'enfoncement (frame=%d)" % frame_pleine)
 	machine.relacher_plaque(0)
+	var videe := await _attendre(func() -> bool:
+		var l := machine._lumieres()[0]
+		return not l.is_playing() and l.frame == 0, 2.0)
+	_check(videe,
+		"énergie : la lumière se vide (retour à frame 0) après le relâchement")
 	await _frames(30)
 	_check(float(machine._plaques[0]["profondeur"]) == 0.0,
 		"plaque : remontée complète après relâchement avant le fond")
-	_check(not machine._lumieres()[0].is_playing(),
-		"plaque : pas de lumière lancée si relâchée avant le fond")
 	# Cette fois jusqu'au fond : verrouillage + lumière
 	machine.appuyer_plaque(0)
 	var arrivee := await _attendre(func() -> bool:
@@ -173,6 +181,14 @@ func _test_plaques() -> void:
 		"plaque : pilier descendu de 16 px exactement")
 	_check(machine._lumieres()[0].is_playing(),
 		"plaque : l'animation lumière joue au verrouillage")
+	# Circuit d'énergie : au verrouillage, la lumière continue depuis la
+	# frame courante (elle ne repart JAMAIS de zéro) et continue d'avancer
+	var frame_verrouillage := machine._lumieres()[0].frame
+	_check(frame_verrouillage > 0,
+		"énergie : au verrouillage, pas de reset à frame 0 (frame=%d)" % frame_verrouillage)
+	var a_progresse := await _attendre(func() -> bool:
+		return machine._lumieres()[0].frame > frame_verrouillage + 1, 2.0)
+	_check(a_progresse, "énergie : la lumière continue d'avancer après le verrouillage")
 	# One-shot : le joueur se relève, ré-appui ignoré (verrouillage)
 	machine.relacher_plaque(0)
 	machine.appuyer_plaque(0)

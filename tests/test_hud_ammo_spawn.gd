@@ -112,6 +112,31 @@ func _attendre_pose(hud: PlayerInfo, tube: int, delai_max: float) -> bool:
 	return false
 
 
+## Attend (polling) que TOUTES les munitions du tube soient gelées.
+func _attendre_gelees(hud: PlayerInfo, tube: int, delai_max: float) -> bool:
+	var ecoule := 0.0
+	while ecoule < delai_max:
+		if _toutes_gelees(hud, tube):
+			return true
+		await get_tree().create_timer(0.5).timeout
+		ecoule += 0.5
+	return false
+
+
+## Attend (polling) que le tube compte `n` corps, tous gelés et DANS la
+## cavité — l'état attendu, à durée variable selon la charge (règle 5 :
+## jamais un timer fixe avant un assert d'état de stabilisation).
+func _attendre_etat(hud: PlayerInfo, tube: int, n: int, delai_max: float) -> bool:
+	var ecoule := 0.0
+	while ecoule < delai_max:
+		if _compter_munitions(hud, tube) == n \
+				and _toutes_gelees(hud, tube) and _toutes_dans_cavite(hud, tube):
+			return true
+		await get_tree().create_timer(0.5).timeout
+		ecoule += 0.5
+	return false
+
+
 ## Toutes les munitions gelées du tube sont-elles POSÉES — au fond, ou
 ## soutenues par une voisine plus basse (contact à ~2 rayons) ? Détecte
 ## les munitions gelées en l'air après la disparition de leur support.
@@ -171,20 +196,24 @@ func _ready() -> void:
 			"un tube inconnu est ignoré sans effet")
 
 	# La munition tombée doit rester DANS le réceptacle (pas à travers les
-	# parois) : à 0,6 s elle est posée au fond (~40 px sous le point de
-	# spawn, rayon de collision 2,5), pas 20 px plus bas (fuite à travers
-	# le fond, dont le bord extérieur est ~42 px plus bas)
-	await get_tree().create_timer(0.6).timeout
-	if _compter_munitions(hud) == 1:
+	# parois) : une fois posée au fond (~40 px sous le point de spawn,
+	# rayon de collision 2,5), pas 20 px plus bas (fuite à travers le
+	# fond, dont le bord extérieur est ~42 px plus bas). Attente bornée
+	# sur la stabilisation — le temps de chute varie selon la charge
+	# (règle 5 de CODING_STANDARDS.md).
+	var stabilisee: bool = await _attendre_gelees(hud, 0, 8.0)
+	if stabilisee and _compter_munitions(hud) == 1:
 		var body_tombee: RigidBody2D = hud._monde_physique.get_children()[-1]
 		var profondeur: float = body_tombee.global_position.y - point_spawn.y
 		_check(profondeur < 45.0,
 				"la munition reste dans le réceptacle (profondeur %.0f px < 45)" % profondeur)
 	else:
-		_check(false, "la munition reste dans le réceptacle (elle a déjà disparu)")
+		_check(false, "la munition reste dans le réceptacle (jamais stabilisée ou déjà disparue)")
 
 	# Persistance : la munition posée RESTE dans le réceptacle (elle ne
-	# disparaît que quand un sort consomme la munition, via ammo_changed)
+	# disparaît que quand un sort consomme la munition, via ammo_changed).
+	# Assert temporel VOLONTAIRE : l'invariant testé EST la persistance
+	# dans le temps, pas un état de stabilisation (règle 5 non visée).
 	await get_tree().create_timer(3.0).timeout
 	_check(_compter_munitions(hud) == 1,
 			"la munition stabilisée reste dans le réceptacle")
@@ -199,30 +228,23 @@ func _ready() -> void:
 			"la munition consommée disparaît en fondu")
 
 	# REMPLISSAGE : compteur à 3 sans ramassage (état restauré) → 3
-	# munitions tombent dans le réceptacle et y restent.
+	# munitions tombent dans le réceptacle et y restent. Attente bornée
+	# sur l'état (gelées, dans la cavité) — jamais un timer fixe (règle 5).
 	hud.ammo_counts[0] = 3
 	hud._reconcilier_munitions(0)
-	await get_tree().create_timer(1.2).timeout
-	_check(_compter_munitions(hud) == 3,
-			"compteur à 3 → 3 munitions visibles dans le réceptacle (%d)" % _compter_munitions(hud))
-	var dans_le_vrai: bool = true
-	for enfant in hud._monde_physique.get_children():
-		if enfant is RigidBody2D and enfant.global_position.y > point_spawn.y + 45.0:
-			dans_le_vrai = false
-	_check(dans_le_vrai, "les 3 munitions remplies restent dans le réceptacle")
+	var remplies: bool = await _attendre_etat(hud, 0, 3, 15.0)
+	_check(_compter_munitions(hud, 0) == 3,
+			"compteur à 3 → 3 munitions visibles dans le réceptacle (%d)" % _compter_munitions(hud, 0))
+	_check(remplies, "les 3 munitions remplies restent dans le réceptacle (gelées, dans la cavité)")
 
 	# FIFO : consommation d'une munition → la PREMIÈRE apparue disparaît,
 	# les deux autres se restackent (elles étaient gelées sur elle).
 	hud.ammo_counts[0] = 2
 	hud._reconcilier_munitions(0)
-	await get_tree().create_timer(0.6).timeout
-	_check(_compter_munitions(hud) == 2,
-			"consommation d'une remplie → 2 munitions restantes (%d)" % _compter_munitions(hud))
-	dans_le_vrai = true
-	for enfant in hud._monde_physique.get_children():
-		if enfant is RigidBody2D and enfant.global_position.y > point_spawn.y + 45.0:
-			dans_le_vrai = false
-	_check(dans_le_vrai, "les 2 restantes se restackent dans le réceptacle")
+	var restackees: bool = await _attendre_etat(hud, 0, 2, 15.0)
+	_check(_compter_munitions(hud, 0) == 2,
+			"consommation d'une remplie → 2 munitions restantes (%d)" % _compter_munitions(hud, 0))
+	_check(restackees, "les 2 restantes se restackent dans le réceptacle (gelées, dans la cavité)")
 
 	# Plafond : impossible de dépasser 4 munitions physiques par
 	# réceptacle. Compteur plein (4) + 6 vols lancés d'affilée : seulement

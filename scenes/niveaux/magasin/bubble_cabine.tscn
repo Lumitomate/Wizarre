@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://myri74emnk1u"]
 
-[ext_resource type="PackedScene" uid="uid://dudn21tws6os" path="res://scenes/entities/players/sac/tuyau/pipe.tscn" id="1_5g03m"]
+[ext_resource type="PackedScene" uid="uid://dudn21tws6os" path="res://scenes/entities/players/sac/receptacle/receptacle.tscn" id="1_5g03m"]
 [ext_resource type="Texture2D" uid="uid://cfgo33a8mkgrp" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Ouverture/BulleV2_Box_Ouverture/Bulle_V2_Box_Ouverture_1.png" id="1_y4425"]
 [ext_resource type="Texture2D" uid="uid://bs2vnrvly2yl3" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Ouverture/BulleV2_Box_Ouverture/Bulle_V2_Box_Ouverture_2.png" id="2_1xeei"]
 [ext_resource type="Texture2D" uid="uid://b0whmbtypmw6f" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Ouverture/BulleV2_Box_Ouverture/Bulle_V2_Box_Ouverture_3.png" id="3_usgpj"]
@@ -413,7 +413,7 @@
 [ext_resource type="Texture2D" uid="uid://qkwgpaco7h58" path="res://assets/sprites/Magasin/BulleV2/BulleV2_BoutonLumiere/BulleV2_BoutonC_Lumi_5.png" id="405_jf5pj"]
 [ext_resource type="Texture2D" uid="uid://c7rp1my3bvrb3" path="res://assets/sprites/Magasin/BulleV2/BulleV2_BoutonLumiere/BulleV2_BoutonC_Lumi_6.png" id="406_ghytn"]
 [ext_resource type="PackedScene" uid="uid://skihs4kpo87" path="res://scenes/spawner_object.tscn" id="406_spawn"]
-[ext_resource type="SpriteFrames" uid="uid://8uk7loemon06" path="res://scenes/entities/players/sac/tuyau/spell_icons.tres" id="407_icons"]
+[ext_resource type="SpriteFrames" uid="uid://8uk7loemon06" path="res://scenes/entities/players/sac/receptacle/spell_icons.tres" id="407_icons"]
 [ext_resource type="Texture2D" uid="uid://bkafmlpml0nvi" path="res://assets/sprites/Magasin/BulleV2/BulleV2_BoutonLumiere/BulleV2_BoutonT_Lumi_1.png" id="407_ktf6q"]
 [ext_resource type="Texture2D" uid="uid://jgymssqgdw4s" path="res://assets/sprites/Magasin/BulleV2/BulleV2_BoutonLumiere/BulleV2_BoutonT_Lumi_2.png" id="408_gxoam"]
 [ext_resource type="Texture2D" uid="uid://dxj52t4b5stj1" path="res://assets/sprites/Magasin/BulleV2/BulleV2_BoutonLumiere/BulleV2_BoutonT_Lumi_3.png" id="409_238r7"]
@@ -1753,14 +1753,14 @@ shape = SubResource("RectangleShape2D_702tw")
 
 [node name="Murs" type="Node2D" parent="." unique_id=444505493]
 
-[node name="Pipe Fossil" parent="." unique_id=1720044893 instance=ExtResource("1_5g03m")]
+[node name="Receptacle Fossil" parent="." unique_id=1720044893 instance=ExtResource("1_5g03m")]
 position = Vector2(-36.5, -7)
 
-[node name="Pipe energy" parent="." unique_id=332804625 instance=ExtResource("1_5g03m")]
+[node name="Receptacle energy" parent="." unique_id=332804625 instance=ExtResource("1_5g03m")]
 position = Vector2(-22.5, -7)
 energy_type = 1
 
-[node name="Pipe tainted" parent="." unique_id=1207492811 instance=ExtResource("1_5g03m")]
+[node name="Receptacle tainted" parent="." unique_id=1207492811 instance=ExtResource("1_5g03m")]
 position = Vector2(-8.5, -7)
 energy_type = 2
 
@@ -1837,7 +1837,6 @@ sprite_frames = SubResource("SpriteFrames_xty43")
 animation = &"button_light_tainted"
 
 [node name="Icone" type="AnimatedSprite2D" parent="BoutonsLumiere/BoutonLumiere_tainted" unique_id=1425378079]
-visible = false
 z_index = 1
 texture_filter = 1
 position = Vector2(-0.5, 4.5)

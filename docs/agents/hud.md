@@ -47,7 +47,7 @@ fondu FIFO de la plus ancienne consommée, remplissage par chute).
 
 1. **Couche de collision dédiée (bit 20 = 524288)** : parois dessinées
    (`Hud*/Parois*` dans le .tscn), fonds épais runtime
-   (`FondPhysique*`, construits par `_construire_fond_tube`) et
+   (`FondPhysique*`, construits par `_construire_fond_emplacement`) et
    munitions (`hud_ammo_body.tscn`). Constante
    `LAYER_MUNITIONS_HUD` dans `hud_players_info.gd`.
 2. **z-index** : panneau HUD = 700 ; monde physique des munitions = 800
@@ -93,7 +93,7 @@ fondu FIFO de la plus ancienne consommée, remplissage par chute).
 - Vol du ramassage : `fly_ammo_in` (fantôme z+100, 0,2 s) ;
 - **Consommation instantanée d'un tir** : la gerbe d'étincelles
   (`HudAmmoBrule`) puis relancer de TOUTES les munitions restantes du
-  tube (`_on_munition_consommee`) — celles posées sur la munition
+  emplacement (`_on_munition_consommee`) — celles posées sur la munition
   retirée perdaient leur support et restaient gelées en l'air («
   munitions qui ne touchent plus le fond »). La réconciliation différée
   d'`ammo_changed` ne le fait pas : le corps retiré n'y est déjà plus
@@ -105,13 +105,13 @@ fondu FIFO de la plus ancienne consommée, remplissage par chute).
   particules de lumière montantes (`DesintegrationLumineuse.spawn`,
   patron `ImpactExplosion`).
 - **Consommation par un tir qui part** : signal `munition_consommee
-  (tube_index, attack_type)` (sorcier, émis APRÈS `ammo_changed`) → la
-  plus ancienne munition du tube disparaît INSTANTANÉMENT dans une gerbe
+  (emplacement_index, attack_type)` (sorcier, émis APRÈS `ammo_changed`) → la
+  plus ancienne munition de l'emplacement disparaît INSTANTANÉMENT dans une gerbe
   d'étincelles à la couleur de l'élément (`HudAmmoBrule.spawn` dans
   `hud_players_info.gd::_on_munition_consommee`, rampe via
   `ImpactExplosion.rampe_pour_type`). Le fondu de `_reconcilier_munitions`
   reste réservé aux réalignements cosmétiques du compteur : retirer la
-  méta `tube` AVANT la réconciliation différée est ce qui empêche le
+  méta `emplacement` AVANT la réconciliation différée est ce qui empêche le
   double retrait.
 - `HudAmmoBrule` (scripts/hud_ammo_brule.gd) : pur visuel, zéro
   physique, auto-supprimé après 0,45 s. Couleur = nuance VIVE centrale

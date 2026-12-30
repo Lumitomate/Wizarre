@@ -33,7 +33,7 @@ func _ready() -> void:
 			sorcier = enfant
 	_check(hud != null and sorcier != null, "HUD et sorcier présents sur la homepage")
 
-	# Le compteur suit le 1er sorcier (l'énergie de départ est 3/tube :
+	# Le compteur suit le 1er sorcier (l'énergie de départ est 3/emplacement :
 	# on descend à 0 puis on remonte, pour un résultat déterministe)
 	sorcier.add_energy(0, -3)
 	sorcier.add_energy(0, 2)

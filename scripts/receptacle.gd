@@ -1,23 +1,23 @@
-class_name Pipe extends Node2D
+class_name Receptacle extends Node2D
 
-## Un tuyau du sac du sorcier : boîte visuelle autonome et réutilisable.
-## Il affiche : l'anim du tuyau (sortie/refermeture selon l'état, frame
+## Un réceptacle du sac du sorcier : boîte visuelle autonome et réutilisable.
+## Il affiche : l'anim du réceptacle (sortie/refermeture selon l'état, frame
 ## statique selon le nb de munitions), l'icône du sort chargé, le flash
 ## de sélection (rayon) et l'onde d'arrivée d'objet (anneau + particules).
 ##
 ## Aucune dépendance à son parent : l'état est poussé de l'extérieur
 ## (set_ammo / set_spell) et les effets déclenchés explicitement
 ## (flash_select / flasher_onde). Les vérifications de contexte
-## (pause, boutique) restent à la charge de l'orchestrateur (PipeManager).
+## (pause, boutique) restent à la charge de l'orchestrateur (SacManager).
 
 @export var energy_type: GlobalEnum.EnergyType = GlobalEnum.EnergyType.Fossil
 
-## Émis à la fin de l'animation de sortie (le tube est complètement
+## Émis à la fin de l'animation de sortie (l'emplacement est complètement
 ## levé). Utilisé par la cabine, qui attend la fin de cette anim ET de
 ## l'explosion avant de lancer le bras.
-signal tube_sorti
+signal receptacle_sorti
 
-## Montée de l'icône (px) synchronisée avec l'anim du tuyau
+## Montée de l'icône (px) synchronisée avec l'anim du réceptacle
 const ICON_RISE := 15.0
 
 ## 0 = idle, 1 = sorti (fin de Grow), -1 = reverse en cours
@@ -37,7 +37,7 @@ func _ready() -> void:
 	# Retour à l'idle quand l'anim Grow se termine (boutique)
 	anim_sprite.animation_finished.connect(_on_grow_anim_finished)
 	# Applique l'état éventuellement poussé avant l'entrée dans l'arbre
-	_update_tube_anim()
+	_update_receptacle_anim()
 	_update_spell_icon()
 
 ## Configuration complète (utile pour une instanciation par code, ex. machine de gamble)
@@ -48,7 +48,7 @@ func setup(energy: GlobalEnum.EnergyType, ammo_count: int = 0) -> void:
 func set_ammo(ammo_count: int) -> void:
 	ammo = ammo_count
 	if anim_sprite != null:
-		_update_tube_anim()
+		_update_receptacle_anim()
 
 func set_spell(spell_data: Dictionary) -> void:
 	spell = spell_data
@@ -56,7 +56,7 @@ func set_spell(spell_data: Dictionary) -> void:
 		_update_spell_icon()
 
 func _process(_delta: float) -> void:
-	# L'icône suit la progression de l'anim du tuyau, dans les deux sens :
+	# L'icône suit la progression de l'anim du réceptacle, dans les deux sens :
 	# - Grow (avant) : frame 0 → dernière, l'icône monte de 15 px
 	# - Reverse      : dernière → 0, l'icône redescend
 	# - Idle         : frame 0, icône à sa position d'origine
@@ -71,12 +71,12 @@ func _process(_delta: float) -> void:
 func get_anim_prefix() -> String:
 	match energy_type:
 		GlobalEnum.EnergyType.Fossil:
-			return "Pipe_Coal"
+			return "Receptacle_Coal"
 		GlobalEnum.EnergyType.Pure:
-			return "Pipe_Energy"
-	return "Pipe_Tainted"
+			return "Receptacle_Energy"
+	return "Receptacle_Tainted"
 
-func _update_tube_anim() -> void:
+func _update_receptacle_anim() -> void:
 	# Affichage statique (frame 0 = visuel simple des munitions) : utilisé en jeu
 	var anim_name = "%s_%d" % [get_anim_prefix(), ammo]
 	if anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation(anim_name):
@@ -84,18 +84,18 @@ func _update_tube_anim() -> void:
 		anim_sprite.stop()  # stop() = frame 0 affichée, pas d'animation
 
 ## Retour à l'affichage statique (frame 0), utilisé par l'orchestrateur
-## pour ramener les tuyaux non concernés à l'idle.
+## pour ramener les réceptacles non concernés à l'idle.
 func reset_display() -> void:
-	_update_tube_anim()
+	_update_receptacle_anim()
 
 func _on_grow_anim_finished() -> void:
 	if grow_state == -1:
 		# Reverse terminé → retour à l'affichage statique (frame 0)
 		grow_state = 0
-		_update_tube_anim()
+		_update_receptacle_anim()
 	elif grow_state == 1:
-		tube_sorti.emit()
-	# Fin du Grow avant : le tube reste sur la dernière frame (étendu)
+		receptacle_sorti.emit()
+	# Fin du Grow avant : l'emplacement reste sur la dernière frame (étendu)
 
 func _get_spell_icon_anim(attack_type: int) -> String:
 	# Les noms d'enum (F1, G3, L1...) correspondent aux animations de la
@@ -117,25 +117,25 @@ func _update_spell_icon() -> void:
 	icon.play(anim_name)
 
 func play_grow() -> void:
-	# Sortie du tube (16 frames) : uniquement lors de la sélection en boutique
-	_update_tube_anim()  # positionne la bonne anim selon le nb de munitions
+	# Sortie de l'emplacement (16 frames) : uniquement lors de la sélection en boutique
+	_update_receptacle_anim()  # positionne la bonne anim selon le nb de munitions
 	anim_sprite.play()   # lecture avant
 	grow_state = 1
 
 func play_reverse() -> void:
-	# Referme le tube : l'anim se joue à l'envers depuis la frame actuelle
+	# Referme l'emplacement : l'anim se joue à l'envers depuis la frame actuelle
 	if grow_state == 1:
 		anim_sprite.play_backwards()
 		grow_state = -1
 	else:
-		# Le tube n'était pas sorti : retour direct à l'idle
-		_update_tube_anim()
+		# L'emplacement n'était pas sorti : retour direct à l'idle
+		_update_receptacle_anim()
 
-# --- Flash de sélection (rayon au-dessus du tube qui sort) ---
-# Colonne de lumière additive colorée selon la famille du sort du tube
+# --- Flash de sélection (rayon au-dessus de l'emplacement qui sort) ---
+# Colonne de lumière additive colorée selon la famille du sort de l'emplacement
 # (feu rouge, glace bleu, lumière jaune, plante vert, vide → blanc,
 # cf. WizardPalette.get_attack_family_color). Lancé uniquement quand un
-# tube SORT (sélection / changement) — jamais sur les refermetures.
+# emplacement SORT (sélection / changement) — jamais sur les refermetures.
 # La suppression en contexte décoratif (pause) est à la charge de
 # l'orchestrateur.
 const FLASH_WIDTH := 12.0
@@ -153,19 +153,19 @@ const FLASH_FADE := 0.25   # fondu
 var _flash: Sprite2D = null
 var _flash_tween: Tween = null
 
-## Flash lumineux au-dessus du tuyau qui vient de sortir :
-## colonne additive qui jaillit de la bouche du tube, tient, puis fond
-## (total ~0,5 s, terminé avant la fin de la montée du tube). Re-flash
+## Flash lumineux au-dessus du réceptacle qui vient de sortir :
+## colonne additive qui jaillit de la bouche de l'emplacement, tient, puis fond
+## (total ~0,5 s, terminé avant la fin de la montée de l'emplacement). Re-flash
 ## sur sélection rapide : le tween précédent est tué, le rayon repart.
 func flash_select(attack_type: int) -> void:
 	if _flash == null:
 		_flash = _creer_flash()
 		add_child(_flash)
-	# Couleur : famille du sort contenu (blanc si tube vide)
+	# Couleur : famille du sort contenu (blanc si emplacement vide)
 	var couleur: Color = WizardPalette.get_attack_family_color(attack_type)
 	_flash.modulate = Color(couleur.r, couleur.g, couleur.b, 1.0)
-	# Ancrage : base du rayon à la bouche du tube (position de base de
-	# l'icône du sort, qui est centrée sur le tube)
+	# Ancrage : base du rayon à la bouche de l'emplacement (position de base de
+	# l'icône du sort, qui est centrée sur l'emplacement)
 	_flash.position = Vector2(icon.position.x, icon_base_y)
 	if _flash_tween != null and _flash_tween.is_valid():
 		_flash_tween.kill()
@@ -182,7 +182,7 @@ func flash_select(attack_type: int) -> void:
 ## profil parabolique). Blending additif. Origine à la base du rayon
 ## (centré en x, s'étend vers le haut) pour que le jaillissement scale
 ## vers le haut uniquement. Texture en CACHE STATIQUE : identique pour
-## tous les tuyaux, elle n'est générée qu'une fois par partie.
+## tous les réceptacles, elle n'est générée qu'une fois par partie.
 static var _flash_texture: ImageTexture = null
 
 func _creer_flash() -> Sprite2D:
@@ -219,15 +219,15 @@ func _generer_texture_flash() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 # --- Onde d'arrivée d'objet (anneau radial style Dead Cells) ---
-# Anneau lumineux ADDITIF fin qui jaillit de la bouche du tube quand un
+# Anneau lumineux ADDITIF fin qui jaillit de la bouche de l'emplacement quand un
 # objet y arrive (début de l'absorption, cf. object_attack._absorption).
 # Départ rapide, freinage en fin d'expansion (ease-out), fondu sur la
-# seconde moitié. Enfant du tuyau : l'onde suit le sorcier s'il marche.
+# seconde moitié. Enfant du réceptacle : l'onde suit le sorcier s'il marche.
 # Style PIXELISÉ : texture BASSE résolution agrandie avec filtrage
 # "nearest" (chaque texel devient un gros pixel carré à l'écran) et
 # profil d'opacité quantifié (bords nets, pas de dégradé lissé).
 # Couleur : famille de l'attaque portée par l'objet (cf. WizardPalette),
-# passée en paramètre car le sort n'est chargé dans le tube qu'après.
+# passée en paramètre car le sort n'est chargé dans l'emplacement qu'après.
 const ONDE_RAYON := 15.0          # rayon final affiché (px)
 const ONDE_DUREE := 0.3           # durée totale (s)
 const ONDE_TEX_RAYON := 8.0       # rayon de l'anneau dans la texture (texels)
@@ -241,8 +241,8 @@ const ONDE_SCALE_DEPART := 1.0 / ONDE_TEX_RAYON
 var _onde_arrivee: Sprite2D = null
 var _onde_arrivee_tween: Tween = null
 
-## Onde d'arrivée d'objet dans ce tuyau. L'anneau naît de la bouche du
-## tube, s'étend jusqu'à ONDE_RAYON en ease-out sur ONDE_DUREE, alpha
+## Onde d'arrivée d'objet dans ce réceptacle. L'anneau naît de la bouche du
+## emplacement, s'étend jusqu'à ONDE_RAYON en ease-out sur ONDE_DUREE, alpha
 ## plein au départ puis fondu sur la seconde moitié. Une nouvelle onde
 ## pendant la précédente : le tween est tué, l'anneau repart.
 ## Comme le flash de sélection : la suppression en contexte décoratif
@@ -255,8 +255,8 @@ func flasher_onde(attack_type: int) -> void:
 	var couleur: Color = WizardPalette.get_attack_family_color(attack_type)
 	_onde_arrivee.modulate = Color(couleur.r, couleur.g, couleur.b, 1.0)
 	# Ancrage : position COURANTE de la gemme du sort. La gemme monte avec
-	# l'anim du tuyau (cf. _process, ICON_RISE), et l'onde se déclenche le
-	# plus souvent tube sorti — l'ancrer sur sa position de base (tube
+	# l'anim du réceptacle (cf. _process, ICON_RISE), et l'onde se déclenche le
+	# plus souvent emplacement sorti — l'ancrer sur sa position de base (emplacement
 	# baissé) la ferait apparaître 15 px plus bas que la gemme réelle.
 	_onde_arrivee.position = icon.position
 	_lancer_particules_onde(_onde_arrivee.position, couleur)
@@ -274,7 +274,7 @@ func flasher_onde(attack_type: int) -> void:
 ## Construit le sprite de l'anneau (une fois pour toutes) : texture
 ## générée par pixel — anneau fin centré, profil linéaire doux. Blending
 ## additif, même z_index que le flash. Texture en CACHE STATIQUE :
-## identique pour tous les tuyaux, générée une fois par partie.
+## identique pour tous les réceptacles, générée une fois par partie.
 static var _onde_arrivee_texture: ImageTexture = null
 
 func _creer_onde_arrivee() -> Sprite2D:

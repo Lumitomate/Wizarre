@@ -9,7 +9,7 @@ static func element_of(attack_type: int) -> String:
 	return GlobalEnum.AttackType.keys()[attack_type].left(1)
 
 
-# Compte les attaques d'un même élément dans les tubes du joueur
+# Compte les attaques d'un même élément dans les emplacements du joueur
 static func count_element(spells: Dictionary, element: String) -> int:
 	var count := 0
 	for i in range(3):

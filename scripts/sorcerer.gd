@@ -4,25 +4,25 @@ extends CharacterBody2D
 const SPRITE_SIZE = 64
 
 ## Effet cosmétique de lancement de sort : forme lumineuse derrière le
-## sorcier (carré/triangle/rond selon le tube, couleur de l'élément)
+## sorcier (carré/triangle/rond selon l'emplacement, couleur de l'élément)
 const CAST_SHAPE := preload("res://scenes/outils/cast_shape.tscn")
 
-## Munitions d'un tube mises à jour (tube_index, nouveau montant) :
-## le HUD et le PipeManager rafraîchissent l'affichage du compteur.
-signal ammo_changed(tube_index: int, ammo_amount: int)
+## Munitions d'un emplacement mises à jour (emplacement_index, nouveau montant) :
+## le HUD et le SacManager rafraîchissent l'affichage du compteur.
+signal ammo_changed(emplacement_index: int, ammo_amount: int)
 ## Émis quand un tir part RÉELLEMENT (consommation par un tir) : le HUD
-## fait brûler la munition du tube en étincelles à la couleur de
+## fait brûler la munition de l'emplacement en étincelles à la couleur de
 ## l'élément de l'attaque. Porte le type d'attaque, que ammo_changed ne
-## transporte pas (le tube ne suffit pas : le sort d'un tube peut changer
+## transporte pas (l'emplacement ne suffit pas : le sort d'un emplacement peut changer
 ## en boutique).
-signal munition_consommee(tube_index: int, attack_type: int)
-## Tentative de tir sur un tube SANS munition (tube_index) : le HUD du
+signal munition_consommee(emplacement_index: int, attack_type: int)
+## Tentative de tir sur un emplacement SANS munition (emplacement_index) : le HUD du
 ## joueur fait réagir le réceptacle (flash rouge + tremblement, façon
 ## « out of ammo » des jeux) au lieu d'un silence impassible.
-signal tentative_sans_munition(tube_index: int)
-## Sort chargé dans un tube (tube_index, dictionnaire du sort) : le
-## PipeManager met à jour l'icône du tuyau correspondant.
-signal spell_changed(tube_index: int, spell: Dictionary)
+signal tentative_sans_munition(emplacement_index: int)
+## Sort chargé dans un emplacement (emplacement_index, dictionnaire du sort) : le
+## SacManager met à jour l'icône du réceptacle correspondant.
+signal spell_changed(emplacement_index: int, spell: Dictionary)
 signal life_changed
 ## Émis à la fin de la sortie de porte (fade + décalage terminés) : la
 ## porte chaîne la sortie du sorcier suivant dessus
@@ -65,7 +65,7 @@ var controller_id: int = 0
 # (identité/données immuables) pour qu'une manette de remplacement puisse
 # prendre le contrôle d'un joueur déconnecté. -1 = non initialisé.
 var input_device: int = -1
-# Sorcier d'affichage (écran de pause) : idle + soulèvement de tuyaux
+# Sorcier d'affichage (écran de pause) : idle + soulèvement de réceptacles
 # uniquement — ni physique, ni déplacement, ni saut, ni attaque, ni dash
 var frozen: bool = false
 # Traversée de porte (cinématique d'arrivée + fondu de sortie) : le module
@@ -139,20 +139,20 @@ var direction: Vector2 = Vector2.RIGHT
 ## notamment après un saut clavier, dont la touche EST la touche « haut ».
 var aim_direction: Vector2 = Vector2.RIGHT
 var energy_counts: Array = [3, 3, 3]  # Fossil, Pure, Tainted
-# Maximum de munitions par tube (0 à 4 : le HUD ne couvre que cet intervalle)
+# Maximum de munitions par emplacement (0 à 4 : le HUD ne couvre que cet intervalle)
 const MAX_ENERGY := 4
 var in_shop: bool = false
 ## Vrai tant que le sorcier est enfermé dans une cabine : ses boutons
 ## d'attaque alimentent la cabine (via Cabin.appui_bouton) et ne doivent
-## ni sélectionner un tube du sac, ni tirer. Posé/levé par la cabine.
+## ni sélectionner un emplacement du sac, ni tirer. Posé/levé par la cabine.
 var cabin_lock: bool = false
 ## Sur la homepage : les attaques sont utilisables et la mort déclenche un
 ## respawn après 1,5 s (géré par le cadavre), jamais le game over.
 var in_homepage: bool = false
-# Tuyaux soulevables hors boutique (écran home) : X/Y/B font sortir les
-# tuyaux comme en boutique, sans pouvoir tirer
-var tubes_selectable: bool = false
-var selected_tube: int = -1
+# Réceptacles soulevables hors boutique (écran home) : X/Y/B font sortir les
+# réceptacles comme en boutique, sans pouvoir tirer
+var emplacements_selectable: bool = false
+var selected_emplacement: int = -1
 var can_fire: bool = true
 ## Façade duck-typing (les boss lisent body.get("can_take_damage") avant
 ## d'appeler hit()) : lecture seule, la source de vérité est le module
@@ -166,13 +166,13 @@ var level_scale: Vector2
 # avant d'autoriser un nouveau tir (sinon le bouton encore maintenu
 # re-pose une mine aussitôt)
 var fire_wait_release := {
-	0: false,  # Fossil (Tube 1)
-	1: false,  # Pure (Tube 2)
-	2: false,  # Tainted (Tube 3)
+	0: false,  # Fossil (Emplacement 1)
+	1: false,  # Pure (Emplacement 2)
+	2: false,  # Tainted (Emplacement 3)
 }
 
-# État précédent des boutons de tube (front montant pour la sélection en boutique)
-var tube_buttons_prev := {
+# État précédent des boutons de emplacement (front montant pour la sélection en boutique)
+var emplacement_buttons_prev := {
 	0: false,
 	1: false,
 	2: false,
@@ -277,11 +277,11 @@ func _ready() -> void:
 		position += Vector2(0, SPRITE_SIZE * slot)
 	if input_device == -1:
 		input_device = controller_id
-	# Le PipeManager (sac visuel) reçoit la référence au sorcier AVANT
+	# Le SacManager (sac visuel) reçoit la référence au sorcier AVANT
 	# load_data() : le refresh_all final de load_data se branchera sur
 	# l'état réellement chargé
-	if has_node("PipeManager"):
-		$PipeManager.setup(self)
+	if has_node("SacManager"):
+		$SacManager.setup(self)
 	# Le module Protection reçoit la référence au sorcier et signale les
 	# coups reçus : les vies sont décrémentées ici, la mort reste au Sorcerer.
 	if has_node("Protection"):
@@ -369,21 +369,21 @@ func _on_attack_animation_finished() -> void:
 			
 		
 func _process(_delta: float) -> void:
-	# Détection front montant (juste-appuyé) pour les 3 boutons de tube,
+	# Détection front montant (juste-appuyé) pour les 3 boutons de emplacement,
 	# mise à jour chaque frame pour ne rater aucun appui
-	var jx := _tube_button_just_pressed(0)
-	var jy := _tube_button_just_pressed(1)
-	var jb := _tube_button_just_pressed(2)
+	var jx := _emplacement_button_just_pressed(0)
+	var jy := _emplacement_button_just_pressed(1)
+	var jb := _emplacement_button_just_pressed(2)
 
 	if frozen:
 		# Sorcier d'affichage (écran de pause) : uniquement le soulèvement
-		# des tuyaux ; le bouton de saut est réservé à la jauge Reprendre
+		# des réceptacles ; le bouton de saut est réservé à la jauge Reprendre
 		if jx:
-			select_tube(0)
+			select_emplacement(0)
 		elif jy:
-			select_tube(1)
+			select_emplacement(1)
 		elif jb:
-			select_tube(2)
+			select_emplacement(2)
 		return
 
 	var new_direction = PlayerInput.direction(input_device)
@@ -400,28 +400,28 @@ func _process(_delta: float) -> void:
 	if can_fire and not is_dashing and not cabin_lock:
 		if jx:
 			if in_shop:
-				select_tube(0)
+				select_emplacement(0)
 			else:
 				fire_attack(0)
 		elif jy:
 			if in_shop:
-				select_tube(1)
+				select_emplacement(1)
 			else:
 				fire_attack(1)
 		elif jb:
 			if in_shop:
-				select_tube(2)
+				select_emplacement(2)
 			else:
 				fire_attack(2)
-	elif tubes_selectable and not is_dashing and not cabin_lock:
-		# Écran home (et autres écrans sans tir) : les tuyaux se soulèvent
+	elif emplacements_selectable and not is_dashing and not cabin_lock:
+		# Écran home (et autres écrans sans tir) : les réceptacles se soulèvent
 		# comme en boutique, sans déclencher d'attaque
 		if jx:
-			select_tube(0)
+			select_emplacement(0)
 		elif jy:
-			select_tube(1)
+			select_emplacement(1)
 		elif jb:
-			select_tube(2)
+			select_emplacement(2)
 
 	if can_dash and not is_dashing:
 		if PlayerInput.button_pressed(input_device, PlayerInput.Action.DASH):
@@ -460,7 +460,7 @@ func _physics_process(delta: float) -> void:
 
 	# Ciblage L2 en cours : le sorcier est immobile (c'est la cible qui est
 	# pilotée par le stick), mais la gravité continue s'il était en l'air.
-	# Le second appui sur le tube L2 (explosion) reste géré dans _process/fire_attack.
+	# Le second appui sur l'emplacement L2 (explosion) reste géré dans _process/fire_attack.
 	if _get_own_light_target() != null:
 		velocity.x = 0
 		if not is_on_floor():
@@ -849,10 +849,10 @@ func unstick_from_other_players() -> void:
 			position += push_direction.normalized() * dash_unstuck_push
 
 
-func set_attack(tube_index: int, attack_type: int, attack_tier: int) -> void:
-	if tube_index < 0 or tube_index >= 3:
+func set_attack(emplacement_index: int, attack_type: int, attack_tier: int) -> void:
+	if emplacement_index < 0 or emplacement_index >= 3:
 		return
-	spells[tube_index] = {
+	spells[emplacement_index] = {
 		"attack_type": attack_type,
 		"attack_tier": attack_tier
 	}
@@ -860,47 +860,47 @@ func set_attack(tube_index: int, attack_type: int, attack_tier: int) -> void:
 	# on re-normalise pour que TOUTES les attaques de cet élément montent
 	# au bon tier (collecter un 2e feu passe aussi le 1er feu en tier II)
 	SpellRules.normalize_spell_tiers(spells)
-	# Notifie le sac visuel pour mettre à jour l'icône du sort du tube
-	spell_changed.emit(tube_index, spells[tube_index])
-	# En boutique : un échange vient de charger un sort → le tube se
+	# Notifie le sac visuel pour mettre à jour l'icône du sort de l'emplacement
+	spell_changed.emit(emplacement_index, spells[emplacement_index])
+	# En boutique : un échange vient de charger un sort → l'emplacement se
 	# referme seul après un court délai (le sort est déjà chargé, le
-	# tube relevé n'a plus d'utilité)
+	# emplacement relevé n'a plus d'utilité)
 	if in_shop:
-		get_tree().create_timer(TUBE_CLOSE_DELAY).timeout.connect(
-			_close_tube_after_swap.bind(tube_index))
+		get_tree().create_timer(EMPLACEMENT_CLOSE_DELAY).timeout.connect(
+			_close_emplacement_after_swap.bind(emplacement_index))
 
-## Délai (s) avant refermeture automatique du tube après un échange en
+## Délai (s) avant refermeture automatique de l'emplacement après un échange en
 ## boutique (objet attrapé et converti en sort)
-const TUBE_CLOSE_DELAY := 0.8
+const EMPLACEMENT_CLOSE_DELAY := 0.8
 
-## Fermeture automatique du tube après échange en boutique : rabaisse le
-## tube (anim reverse) et désélectionne (selected_tube = -1). Ne ferme que
-## si le tube rempli est toujours celui sélectionné (si le joueur a déjà
-## sélectionné un autre tube entre-temps, on ne touche à rien).
-func _close_tube_after_swap(tube_index: int) -> void:
-	if not is_inside_tree() or selected_tube != tube_index:
+## Fermeture automatique de l'emplacement après échange en boutique : rabaisse le
+## emplacement (anim reverse) et désélectionne (selected_emplacement = -1). Ne ferme que
+## si l'emplacement rempli est toujours celui sélectionné (si le joueur a déjà
+## sélectionné un autre emplacement entre-temps, on ne touche à rien).
+func _close_emplacement_after_swap(emplacement_index: int) -> void:
+	if not is_inside_tree() or selected_emplacement != emplacement_index:
 		return
-	var previous := selected_tube
-	selected_tube = -1
-	if has_node("PipeManager"):
-		$PipeManager.apply_selection(-1, previous)
+	var previous := selected_emplacement
+	selected_emplacement = -1
+	if has_node("SacManager"):
+		$SacManager.apply_selection(-1, previous)
 
-## Referme d'autorité le tube sélectionné, sans appui joueur. Appelée par
+## Referme d'autorité l'emplacement sélectionné, sans appui joueur. Appelée par
 ## la cabine à l'enfermement (le sac est masqué pendant le rituel : il ne
-## doit pas réapparaître avec un tube levé — la fermeture après échange ne
-## concerne que le tube qui a reçu l'objet) et par les portes de sortie
-## (les tubes se rabattent dès que le sorcier quitte la boutique). Sans
-## effet si aucun tube n'est sélectionné.
-func fermer_tube_selectionne() -> void:
-	if selected_tube == -1:
+## doit pas réapparaître avec un emplacement levé — la fermeture après échange ne
+## concerne que l'emplacement qui a reçu l'objet) et par les portes de sortie
+## (les emplacements se rabattent dès que le sorcier quitte la boutique). Sans
+## effet si aucun emplacement n'est sélectionné.
+func fermer_emplacement_selectionne() -> void:
+	if selected_emplacement == -1:
 		return
-	var previous := selected_tube
-	selected_tube = -1
-	if has_node("PipeManager"):
-		$PipeManager.apply_selection(-1, previous)
+	var previous := selected_emplacement
+	selected_emplacement = -1
+	if has_node("SacManager"):
+		$SacManager.apply_selection(-1, previous)
 
-func fire_attack(tube_index: int) -> void:
-	if tube_index < 0 or tube_index >= 3:
+func fire_attack(emplacement_index: int) -> void:
+	if emplacement_index < 0 or emplacement_index >= 3:
 		return
 	# Impossible de tirer pendant la phase de magasin
 	if in_shop:
@@ -908,7 +908,7 @@ func fire_attack(tube_index: int) -> void:
 	# Ni enfermé dans une cabine (défense en profondeur)
 	if cabin_lock:
 		return
-	var spell = spells[tube_index]
+	var spell = spells[emplacement_index]
 	if spell.is_empty():
 		return
 	
@@ -916,7 +916,7 @@ func fire_attack(tube_index: int) -> void:
 	var attack_tier: int = spell["attack_tier"]
 	
 	# Pendant un ciblage (L2 ou L3), le sorcier ne peut pas lancer une autre
-	# attaque : seul le second appui sur le tube du ciblage en cours est
+	# attaque : seul le second appui sur l'emplacement du ciblage en cours est
 	# autorisé (le L3 reste libre de ses mouvements, lui)
 	var own_light_target := _get_own_light_target()
 	var own_light_bow := _get_own_light_bow()
@@ -935,7 +935,7 @@ func fire_attack(tube_index: int) -> void:
 		if own_bramble.is_growing():
 			own_bramble.freeze_growth()
 		# Verrou de relâchement : éviter de re-geler tant que le bouton est maintenu
-		fire_wait_release[tube_index] = true
+		fire_wait_release[emplacement_index] = true
 		return
 	
 	# Cible lumineuse L2 : le 2e appui déclenche l'explosion du curseur
@@ -943,18 +943,18 @@ func fire_attack(tube_index: int) -> void:
 		var light_target := own_light_target
 		if light_target != null:
 			light_target.start_explosion()
-			fire_wait_release[tube_index] = true
+			fire_wait_release[emplacement_index] = true
 			return
 
 	# Arc lumineux L3 : le 2e appui tire la flèche
 	if attack_type == GlobalEnum.AttackType.L3 and own_light_bow != null:
 		if not own_light_bow.try_shoot():
 			# Tir annulé (sorcier trop proche de l'arc) : l'arc disparaît
-			# et la munition du tube est rendue
-			add_energy(tube_index, 1)
+			# et la munition de l'emplacement est rendue
+			add_energy(emplacement_index, 1)
 		# Verrou de relâchement : éviter un nouveau tir tant que le bouton
 		# est maintenu
-		fire_wait_release[tube_index] = true
+		fire_wait_release[emplacement_index] = true
 		return
 
 	# Mine posée en idle par ce joueur : le 2e appui déclenche la chute
@@ -964,20 +964,20 @@ func fire_attack(tube_index: int) -> void:
 		if mine != null:
 			mine.explode()
 			# Verrou de relâchement : éviter le re-déclenchement tant que le bouton est maintenu
-			fire_wait_release[tube_index] = true
+			fire_wait_release[emplacement_index] = true
 			return
 	
-	# Consomme l'énergie du tube (un seul geste : décrément + signal)
-	if not consume_energy(tube_index, 1):
-		# Tube vide : retour visuel au HUD (flash + tremblement du
+	# Consomme l'énergie de l'emplacement (un seul geste : décrément + signal)
+	if not consume_energy(emplacement_index, 1):
+		# Emplacement vide : retour visuel au HUD (flash + tremblement du
 		# réceptacle), le joueur sait POURQUOI son tir ne part pas.
-		tentative_sans_munition.emit(tube_index)
+		tentative_sans_munition.emit(emplacement_index)
 		return
 	# Tir réel : la munition consommée brûle en étincelles dans le HUD
 	# (émis APRÈS ammo_changed, émis par consume_energy, qui a déjà
 	# programmé la réconciliation différée du HUD — le corps retiré par ce
 	# signal n'est donc jamais compté une seconde fois).
-	munition_consommee.emit(tube_index, attack_type)
+	munition_consommee.emit(emplacement_index, attack_type)
 	$AttackCooldown.start()
 	can_fire = false
 	_play_attack_animation()
@@ -985,7 +985,7 @@ func fire_attack(tube_index: int) -> void:
 	# Après la pose d'une mine : attendre le relâchement du bouton avant
 	# le prochain tir (le 2e appui servira à déclencher l'explosion)
 	if attack_type == GlobalEnum.AttackType.F3:
-		fire_wait_release[tube_index] = true
+		fire_wait_release[emplacement_index] = true
 	
 	# Direction de tir : si AUCUNE direction n'est indiquée au moment du
 	# tir (stick au repos, aucune touche), l'attaque part à l'horizontal
@@ -1002,20 +1002,20 @@ func fire_attack(tube_index: int) -> void:
 	var attack_list := AttackSpawner.spawn_attack(attack_type, attack_tier, position, shoot_direction, screen_size, level_scale, self)
 	for attack in attack_list:
 		self.get_parent().add_child(attack)
-	_spawn_cast_shape(tube_index, attack_type)
+	_spawn_cast_shape(emplacement_index, attack_type)
 
 
-## Forme lumineuse de lancement, derrière le sorcier. Forme = tube
+## Forme lumineuse de lancement, derrière le sorcier. Forme = emplacement
 ## (carré Fossil / triangle Pure / rond Tainted), couleur = élément du
 ## sort. Appelée après _play_attack_animation : les 2es appuis L2/L3/mine
 ## sont déjà repartis plus haut, l'effet ne joue que sur un vrai tir.
-func _spawn_cast_shape(tube_index: int, attack_type: int) -> void:
+func _spawn_cast_shape(emplacement_index: int, attack_type: int) -> void:
 	var shape: CastShape = CAST_SHAPE.instantiate()
 	shape.shape_kind = [
 		CastShape.Shape.Square,
 		CastShape.Shape.Triangle,
 		CastShape.Shape.Circle,
-	][tube_index]
+	][emplacement_index]
 	shape.element = _cast_element(attack_type)
 	add_child(shape)
 
@@ -1036,53 +1036,53 @@ func _cast_element(attack_type: int) -> CastShape.Element:
 		_:
 			return CastShape.Element.Plante
 
-# Lit le bouton d'attaque du tube : renvoie true seulement si
+# Lit le bouton d'attaque de l'emplacement : renvoie true seulement si
 # le bouton est pressé ET que le verrou de relâchement n'est pas actif.
 # Si le verrou est actif, il se lève dès que le bouton est relâché.
-func _fire_button_pressed(tube_index: int) -> bool:
-	var pressed := PlayerInput.button_pressed(input_device, _tube_button(tube_index))
-	if fire_wait_release.get(tube_index, false):
+func _fire_button_pressed(emplacement_index: int) -> bool:
+	var pressed := PlayerInput.button_pressed(input_device, _emplacement_button(emplacement_index))
+	if fire_wait_release.get(emplacement_index, false):
 		if not pressed:
-			fire_wait_release[tube_index] = false
+			fire_wait_release[emplacement_index] = false
 		return false
 	return pressed
 
 # Front montant : renvoie true uniquement à l'instant où le bouton passe
 # de relâché à appuyé (un seul appel par appui, contrairement à is_joy_button_pressed
 # qui renvoie true à chaque frame tant que le bouton est maintenu).
-# Essentiel en boutique : sans ça, select_tube est rappelé chaque frame et
-# le tube se referme aussitôt sorti.
-func _tube_button_just_pressed(tube_index: int) -> bool:
-	var pressed := PlayerInput.button_pressed(input_device, _tube_button(tube_index))
-	var was_pressed: bool = tube_buttons_prev.get(tube_index, false)
-	tube_buttons_prev[tube_index] = pressed
+# Essentiel en boutique : sans ça, select_emplacement est rappelé chaque frame et
+# l'emplacement se referme aussitôt sorti.
+func _emplacement_button_just_pressed(emplacement_index: int) -> bool:
+	var pressed := PlayerInput.button_pressed(input_device, _emplacement_button(emplacement_index))
+	var was_pressed: bool = emplacement_buttons_prev.get(emplacement_index, false)
+	emplacement_buttons_prev[emplacement_index] = pressed
 	return pressed and not was_pressed
 
 
-## Bouton logique d'un tube d'attaque (0/1/2 → ATK1/ATK2/ATK3)
-func _tube_button(tube_index: int) -> PlayerInput.Action:
-	match tube_index:
+## Bouton logique d'un emplacement d'attaque (0/1/2 → ATK1/ATK2/ATK3)
+func _emplacement_button(emplacement_index: int) -> PlayerInput.Action:
+	match emplacement_index:
 		0: return PlayerInput.Action.ATK1
 		1: return PlayerInput.Action.ATK2
 		_: return PlayerInput.Action.ATK3
 
-func select_tube(tube_index: int) -> void:
-	if tube_index < 0 or tube_index >= 3:
+func select_emplacement(emplacement_index: int) -> void:
+	if emplacement_index < 0 or emplacement_index >= 3:
 		return
-	# Le Sorcerer DÉCIDE (source de vérité) : ré-appui sur le tube sorti
-	# → refermeture (désélection), sinon bascule vers le nouveau tube.
-	# selected_tube doit refléter l'état réel, sinon un objet pourrait
-	# être attrapé dans un tube descendu (la règle d'attrapage en
-	# boutique teste selected_tube)
-	var previous := selected_tube
-	selected_tube = -1 if selected_tube == tube_index else tube_index
-	if has_node("PipeManager"):
-		$PipeManager.apply_selection(selected_tube, previous)
-	# Si un tube vient de s'OUVRIR, relance l'attrapage des objets déjà
+	# Le Sorcerer DÉCIDE (source de vérité) : ré-appui sur l'emplacement sorti
+	# → refermeture (désélection), sinon bascule vers le nouveà l'emplacement.
+	# selected_emplacement doit refléter l'état réel, sinon un objet pourrait
+	# être attrapé dans un emplacement descendu (la règle d'attrapage en
+	# boutique teste selected_emplacement)
+	var previous := selected_emplacement
+	selected_emplacement = -1 if selected_emplacement == emplacement_index else emplacement_index
+	if has_node("SacManager"):
+		$SacManager.apply_selection(selected_emplacement, previous)
+	# Si un emplacement vient de s'OUVRIR, relance l'attrapage des objets déjà
 	# en contact : le sorcier peut être immobile sur un objet depuis
 	# avant l'ouverture, et aucun body_entered ne repartira — sans cette
 	# relance, l'objet n'est attrapé qu'après un déplacement du sorcier.
-	if in_shop and selected_tube != -1:
+	if in_shop and selected_emplacement != -1:
 		for node in get_tree().get_nodes_in_group("attack_object_group"):
 			var objet := node as AttackObject
 			if objet != null:
@@ -1160,7 +1160,7 @@ func _freeze_own_bramble() -> void:
 	if bramble != null:
 		bramble.freeze_growth()
 
-# Annule l'arc lumineux planté par CE joueur et rend la munition du tube
+# Annule l'arc lumineux planté par CE joueur et rend la munition de l'emplacement
 # qui le porte (le ciblage a déjà coûté 1 munition au 1er appui)
 func _cancel_light_bow() -> void:
 	var bow := _get_own_light_bow()
@@ -1173,7 +1173,7 @@ func _cancel_light_bow() -> void:
 			break
 	bow.cancel()
 
-# Annule la cible lumineuse (L2) de CE joueur et rend la munition du tube
+# Annule la cible lumineuse (L2) de CE joueur et rend la munition de l'emplacement
 # qui la porte (le ciblage a déjà coûté 1 munition au 1er appui)
 func _cancel_light_target() -> void:
 	var target := _get_own_light_target()
@@ -1186,30 +1186,30 @@ func _cancel_light_target() -> void:
 			break
 	target.cancel()
 
-func add_energy(tube_index: int, amount: int) -> void:
-	energy_counts[tube_index] = min(energy_counts[tube_index] + amount, MAX_ENERGY)
-	ammo_changed.emit(tube_index, energy_counts[tube_index])
+func add_energy(emplacement_index: int, amount: int) -> void:
+	energy_counts[emplacement_index] = min(energy_counts[emplacement_index] + amount, MAX_ENERGY)
+	ammo_changed.emit(emplacement_index, energy_counts[emplacement_index])
 
 
-## Vrai si le tube est déjà au maximum de munitions : un ramassage
+## Vrai si l'emplacement est déjà au maximum de munitions : un ramassage
 ## supplémentaire ne peut pas y entrer (la munition se désintègre alors
 ## dans le niveau, cf. ammo.gd).
-func tube_est_plein(tube_index: int) -> bool:
-	return tube_index >= 0 and tube_index < energy_counts.size() \
-			and energy_counts[tube_index] >= MAX_ENERGY
+func emplacement_est_plein(emplacement_index: int) -> bool:
+	return emplacement_index >= 0 and emplacement_index < energy_counts.size() \
+			and energy_counts[emplacement_index] >= MAX_ENERGY
 
 
-## Consomme des munitions d'un tube en UN seul geste : décrémente la
+## Consomme des munitions d'un emplacement en UN seul geste : décrémente la
 ## source de vérité ET émet le signal de mise à jour (le sac rafraîchit
-## alors le tuyau). Utiliser TOUJOURS cette fonction pour consommer —
+## alors le réceptacle). Utiliser TOUJOURS cette fonction pour consommer —
 ## jamais un décrément direct suivi d'une émission manuelle.
-func consume_energy(tube_index: int, amount: int) -> bool:
-	if tube_index < 0 or tube_index >= 3:
+func consume_energy(emplacement_index: int, amount: int) -> bool:
+	if emplacement_index < 0 or emplacement_index >= 3:
 		return false
-	if energy_counts[tube_index] < amount:
+	if energy_counts[emplacement_index] < amount:
 		return false
-	energy_counts[tube_index] -= amount
-	ammo_changed.emit(tube_index, energy_counts[tube_index])
+	energy_counts[emplacement_index] -= amount
+	ammo_changed.emit(emplacement_index, energy_counts[emplacement_index])
 	return true
 
 
@@ -1320,10 +1320,10 @@ func load_data() -> void:
 	Run.load_sorcerer(self)
 	SpellRules.normalize_spell_tiers(spells)
 	
-	# Le PipeManager (déjà branché via setup()) se resynchronise avec les
+	# Le SacManager (déjà branché via setup()) se resynchronise avec les
 	# valeurs réellement chargées (munitions + sorts + icônes)
-	if has_node("PipeManager"):
-		$PipeManager.refresh_all()
+	if has_node("SacManager"):
+		$SacManager.refresh_all()
 
 func _on_attack_cooldown_timeout() -> void:
 	can_fire = true

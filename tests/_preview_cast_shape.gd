@@ -39,7 +39,7 @@ func _spawn_next() -> void:
 	# Chaque effet vit sa vie (~0,4 s) puis se détruit seul ; le suivant
 	# arrive PREVIEW_INTERVAL plus tard, aucun chevauchement gênant.
 	add_child(shape)
-	_label.text = "Forme : %s (tube %s) — Élément : %s" % [
+	_label.text = "Forme : %s (emplacement %s) — Élément : %s" % [
 		CastShape.Shape.keys()[combo[0]],
 		["Fossil", "Pure", "Tainted"][combo[0]],
 		CastShape.Element.keys()[combo[1]],

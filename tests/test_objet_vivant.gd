@@ -1,7 +1,7 @@
 extends Node
 ## Test headless de l'« objet vivant » : lévitation (sinus vertical,
 ## phase fixée pour être déterministe), onde de chaleur (création,
-## expansion), ébranlement au contact sans tube ouvert (recul puis
+## expansion), ébranlement au contact sans emplacement ouvert (recul puis
 ## retour élastique à zéro), et extinction de tout au moment de
 ## l'attrapage. Lancé comme scène :
 ## godot --headless res://tests/test_objet_vivant.tscn
@@ -77,7 +77,7 @@ func _physics_process(_delta: float) -> void:
 		# jamais visible (le shader reste de côté pour réactivation)
 		_check(objet._onde == null, "onde désactivée (non créée)")
 	if step == 18:
-		# Contact sans tube ouvert : le sorcier entre en chevauchement RÉEL
+		# Contact sans emplacement ouvert : le sorcier entre en chevauchement RÉEL
 		# (essayer_attraper refuse l'objet si overlaps_body() est faux).
 		# Capsule du sorcier : 40 px de large (rayon 10 × échelle 2) ; disque
 		# de l'objet : ~22 px. À 20 px d'écart le chevauchement ne fait que
@@ -85,7 +85,7 @@ func _physics_process(_delta: float) -> void:
 		# chevauchement, y rentre à nouveau en revenant, et se fait repousser
 		# en boucle. À 10 px d'écart le chevauchement (21 px) survit à la
 		# poussée : on mesure bien UN ébranlement, puis son retour élastique.
-		sorcier.selected_tube = -1
+		sorcier.selected_emplacement = -1
 		sorcier.global_position = objet.global_position + Vector2(-10, 0)
 	if step == 20:
 		objet._on_body_entered(sorcier)
@@ -98,8 +98,8 @@ func _physics_process(_delta: float) -> void:
 		_check(objet._recul.length() < 0.01, "retour élastique terminé")
 		_check(absf(objet.position.x - base.x) < 0.01, "recul horizontal nul")
 	if step == 162:
-		# Attrapage : tube ouvert → vol ; l'onde et l'ébranlement cessent
-		sorcier.selected_tube = 0
+		# Attrapage : emplacement ouvert → vol ; l'onde et l'ébranlement cessent
+		sorcier.selected_emplacement = 0
 		sorcier.spells = {0: {}, 1: {}, 2: {}}
 		objet._on_body_entered(sorcier)
 	if step == 166:

@@ -2,7 +2,7 @@ class_name GamblingMachine
 extends Area2D
 
 ## La machine à sous du magasin casino (shop_gambling) : 3 rouleaux —
-## sorcier ciblé / tube de livraison / attaque livrée — tournent en
+## sorcier ciblé / emplacement de livraison / attaque livrée — tournent en
 ## continu. Chaque plaque de pression, enfoncée à fond (16 px, ~0,48 s à
 ## la vitesse commune — cf. PressurePlateMotion),
 ## verrouille et lance l'animation lumière correspondante ; le rouleau
@@ -17,18 +17,18 @@ extends Area2D
 ## courante jusqu'à sa fin — qui reste le chronomètre du freinage du
 ## rouleau (durée restante passée à commencer_freinage).
 ## Quand les 3 rouleaux sont calés, l'objet-attaque apparaît au-dessus de
-## la machine et vole vers le tube du sorcier ciblé (vol d'absorption de
-## AttackObject, en FORÇANT l'index du tube — le rouleau central décide,
+## la machine et vole vers l'emplacement du sorcier ciblé (vol d'absorption de
+## AttackObject, en FORÇANT l'index de l'emplacement — le rouleau central décide,
 ## pas la sélection du joueur, cf. Q4). La scène hôte ouvre alors sa porte
 ## de sortie (signal livraison_terminee).
 ##
 ## Rappel des décisions validées :
 ##  - n'importe quel joueur peut appuyer n'importe quelle plaque, dans
 ##    n'importe quel ordre ; plaques one-shot ; lumières en parallèle (Q3) ;
-##  - n'importe quelle attaque dans n'importe quel tube, remplacement pur,
+##  - n'importe quelle attaque dans n'importe quel emplacement, remplacement pur,
 ##    pas de recharge de munitions, tier recalculé à l'arrivée (Q2/Q4) ;
 ##  - TIRAGE OPTIMISÉ (grillé) : le résultat ne dépend plus du timing —
-##    la combinaison (sorcier / tube / objet) est tirée au premier
+##    la combinaison (sorcier / emplacement / objet) est tirée au premier
 ##    verrouillage de plaque et les 3 rouleaux sont forcés dessus (cf.
 ##    _tirer_combinaison). 3 % de chance de tirage totalement aléatoire.
 
@@ -54,13 +54,13 @@ const POSITION_LIVRAISON := Vector2(0, -180)
 ## machines à sous).
 const PAUSE_LIVRAISON := 0.6
 ## Chance que la machine parte en vrille et fasse un tirage TOTALEMENT
-## aléatoire — sorcier, tube et objet tirés au hasard, sans tenir compte
+## aléatoire — sorcier, emplacement et objet tirés au hasard, sans tenir compte
 ## de l'état des sacs. Un vrai parfum de casino : la machine peut « se
 ## tromper » même quand elle sait quoi donner.
 ## La chance DÉMARRE à CHANCE_ALEATOIRE (3 %) et monte en courbe
-## exponentielle (x²) avec le nombre de tubes occupés de tous les
+## exponentielle (x²) avec le nombre d'emplacements occupés de tous les
 ## sorciers : lente au début, brutale à la fin, jusqu'à
-## CHANCE_ALEATOIRE_MAX quand il ne reste qu'UN tube libre sur tous
+## CHANCE_ALEATOIRE_MAX quand il ne reste qu'UN emplacement libre sur tous
 ## les sacs (cf. _chance_aleatoire_dynamique).
 const CHANCE_ALEATOIRE := 0.03
 const CHANCE_ALEATOIRE_MAX := 0.80
@@ -72,14 +72,14 @@ const SORCIER_IDLE_1: Texture2D = preload(
 	"res://assets/sprites/Sorciers/sorcier_v2/SorcierV2_Idle/Sorciers_v2_Idle_1.png")
 const SHADER_SORCIER: Shader = preload("res://assets/shaders/wizard_color.gdshader")
 
-## Rouleau 2 (Q6) : tubes au niveau de munitions 4 (plein), frame 1 du
-## soulèvement — l'ordre Charbon / Énergie / Tainted correspond aux tubes
-## 0 / 1 / 2 du sac (cf. res://scripts/pipe_manager.gd).
-## Les visuels viennent de la ressource PARTAGÉE pipe_animations.tres :
+## Rouleau 2 (Q6) : emplacements au niveau de munitions 4 (plein), frame 1 du
+## soulèvement — l'ordre Charbon / Énergie / Tainted correspond aux emplacements
+## 0 / 1 / 2 du sac (cf. res://scripts/sac_manager.gd).
+## Les visuels viennent de la ressource PARTAGÉE réceptacle_animations.tres :
 ## plus aucun chemin de PNG dupliqué ici, la machine affiche exactement
-## les mêmes sprites que les tuyaux du sac.
-const PIPE_ANIMATIONS: SpriteFrames = preload("res://scenes/entities/players/sac/tuyau/pipe_animations.tres")
-const ANIMS_TUYAUX: Array[StringName] = [&"Pipe_Coal_4", &"Pipe_Energy_4", &"Pipe_Tainted_4"]
+## les mêmes sprites que les réceptacles du sac.
+const RECEPTACLE_ANIMATIONS: SpriteFrames = preload("res://scenes/entities/players/sac/receptacle/receptacle_animations.tres")
+const ANIMS_RECEPTACLES: Array[StringName] = [&"Receptacle_Coal_4", &"Receptacle_Energy_4", &"Receptacle_Tainted_4"]
 
 ## Rouleau 3 (Q7/Q8) : les 12 objets du spawner du magasin (F0 exclu,
 ## attaque de test), dans l'ordre de AttackType — extraits des scènes
@@ -177,7 +177,7 @@ func _construire_rouleaux() -> void:
 		$SlotDroite/Vitrine/Rouleau as GamblingReel,
 	]
 	_rouleaux[Slot.GAUCHE].configurer(_entrees_sorciers())
-	_rouleaux[Slot.CENTRE].configurer(_entrees_tuyaux())
+	_rouleaux[Slot.CENTRE].configurer(_entrees_receptacles())
 	_rouleaux[Slot.DROITE].configurer(_entrees_objets())
 	for rouleau in _rouleaux:
 		rouleau.calage_termine.connect(_on_rouleau_cale)
@@ -219,10 +219,10 @@ func _entrees_sorciers() -> Array[Dictionary]:
 	return entrees
 
 
-func _entrees_tuyaux() -> Array[Dictionary]:
+func _entrees_receptacles() -> Array[Dictionary]:
 	var entrees: Array[Dictionary] = []
-	for anim in ANIMS_TUYAUX:
-		entrees.append({"texture": PIPE_ANIMATIONS.get_frame_texture(anim, 1)})
+	for anim in ANIMS_RECEPTACLES:
+		entrees.append({"texture": RECEPTACLE_ANIMATIONS.get_frame_texture(anim, 1)})
 	return entrees
 
 
@@ -424,11 +424,11 @@ func _on_rouleau_cale(_rouleau: GamblingReel) -> void:
 ## Tirage de la combinaison livrée (grillées : option forçage, 3 %
 ## aléatoire, replis simplifiés). Sans la part de chance : 3 tirages
 ## indépendants au hasard —
-##  - sorcier : parmi ceux qui ont un tube vide (sinon tous les sorciers) ;
-##  - tube : parmi les tubes vides du sorcier tiré (sinon ses 3 tubes,
+##  - sorcier : parmi ceux qui ont un emplacement vide (sinon tous les sorciers) ;
+##  - emplacement : parmi les emplacements vides du sorcier tiré (sinon ses 3 emplacements,
 ##    remplacement pur — règle déjà en place, Q2/Q4) ;
 ##  - objet : parmi les objets que PERSONNE ne possède (sinon ceux que
-##    le sorcier tiré ne possède pas — il y en a toujours : 3 tubes max,
+##    le sorcier tiré ne possède pas — il y en a toujours : 3 emplacements max,
 ##    12 objets). « Possédé » = état courant des sacs, rien de persistant.
 ## Sans joueur (tests headless) : équivalent aléatoire total.
 func _tirer_combinaison() -> Dictionary:
@@ -438,7 +438,7 @@ func _tirer_combinaison() -> Dictionary:
 	var sorcier := _tirer_sorcier(sorciers)
 	return {
 		"couleur": sorcier.sorcerer_color,
-		"tube": _tirer_tube(sorcier),
+		"emplacement": _tirer_emplacement(sorcier),
 		"type_index": _tirer_type_index(sorcier, sorciers),
 	}
 
@@ -448,38 +448,38 @@ func _tirer_combinaison() -> Dictionary:
 func _tirer_aleatoire() -> Dictionary:
 	return {
 		"couleur": _couleurs_rouleau[randi() % _couleurs_rouleau.size()],
-		"tube": randi() % ANIMS_TUYAUX.size(),
+		"emplacement": randi() % ANIMS_RECEPTACLES.size(),
 		"type_index": randi() % TYPES_OBJETS.size(),
 	}
 
 
 ## Chance dynamique de tirage aléatoire, proportionnelle à l'occupation
-## des sacs : la chance de « partir en vrille » augmente quand les tubes
+## des sacs : la chance de « partir en vrille » augmente quand les emplacements
 ## se remplissent — la machine lâche de plus en plus les tirages
 ## optimisés en fin de partie.
 ##
-## Courbe exponentielle (x²) : lente au début (une poignée de tubes
+## Courbe exponentielle (x²) : lente au début (une poignée d'emplacements
 ## occupés n'y change presque rien), brutale à la fin. L'axe de
-## normalisation est « 1 tube libre sur tous les sorciers » — à ce
+## normalisation est « 1 emplacement libre sur tous les sorciers » — à ce
 ## moment, la chance vaut CHANCE_ALEATOIRE_MAX (80 %). Au-delà (tous les
-## tubes occupés), elle est plafonnée à cette même valeur : la vrille
+## emplacements occupés), elle est plafonnée à cette même valeur : la vrille
 ## devient dominante mais le tirage optimisé (remplacement pur) garde
 ## toujours une chance de passer.
 ##
-## Exemples à 4 joueurs (12 tubes) :
+## Exemples à 4 joueurs (12 emplacements) :
 ##   1 occupé  → 3.6 %  · 6 occupés → 26 %  · 9 → 55 %  · 11 → 80 % (cap)
-##   1 joueur (3 tubes) : 2 occupés → 80 % (cap)
+##   1 joueur (3 emplacements) : 2 occupés → 80 % (cap)
 func _chance_aleatoire_dynamique(sorciers: Array[Sorcerer]) -> float:
-	# Total de tubes tous sorciers confondus (3 tubes par sac)
+	# Total d'emplacements tous sorciers confondus (3 emplacements par sac)
 	var total := 0
 	var occupes := 0
 	for s in sorciers:
 		total += 3
-		occupes += 3 - _tubes_vides(s).size()
-	# Sans tube occupé (ou cas dégénéré) : la chance de base
+		occupes += 3 - _emplacements_vides(s).size()
+	# Sans emplacement occupé (ou cas dégénéré) : la chance de base
 	if total <= 1 or occupes == 0:
 		return CHANCE_ALEATOIRE
-	# Normalisation : 1 tube LIBRE (occupés = total − 1) → x = 1 → MAX
+	# Normalisation : 1 emplacement LIBRE (occupés = total − 1) → x = 1 → MAX
 	var x := minf(float(occupes) / float(total - 1), 1.0)
 	return CHANCE_ALEATOIRE + (CHANCE_ALEATOIRE_MAX - CHANCE_ALEATOIRE) * x * x
 
@@ -493,16 +493,16 @@ func _sorciers_actifs() -> Array[Sorcerer]:
 	return sorciers
 
 
-## Tube vide = pas d'attaque dans le tube (état courant des sacs).
-func _tube_est_vide(sorcier: Sorcerer, tube: int) -> bool:
-	var spell = sorcier.spells.get(tube, {})
+## Emplacement vide = pas d'attaque dans l'emplacement (état courant des sacs).
+func _emplacement_est_vide(sorcier: Sorcerer, emplacement: int) -> bool:
+	var spell = sorcier.spells.get(emplacement, {})
 	return (spell as Dictionary).is_empty()
 
 
-func _tubes_vides(sorcier: Sorcerer) -> Array[int]:
+func _emplacements_vides(sorcier: Sorcerer) -> Array[int]:
 	var vides: Array[int] = []
-	for i in ANIMS_TUYAUX.size():
-		if _tube_est_vide(sorcier, i):
+	for i in ANIMS_RECEPTACLES.size():
+		if _emplacement_est_vide(sorcier, i):
 			vides.append(i)
 	return vides
 
@@ -510,38 +510,38 @@ func _tubes_vides(sorcier: Sorcerer) -> Array[int]:
 ## Types d'attaque possédés par un sorcier (set de GlobalEnum.AttackType).
 func _types_possedes(sorcier: Sorcerer) -> Dictionary:
 	var possedes := {}
-	for i in ANIMS_TUYAUX.size():
-		if not _tube_est_vide(sorcier, i):
+	for i in ANIMS_RECEPTACLES.size():
+		if not _emplacement_est_vide(sorcier, i):
 			possedes[sorcier.spells[i]["attack_type"]] = true
 	return possedes
 
 
-## Sorcier tiré : parmi ceux qui ont un tube vide (pour que l'objet
+## Sorcier tiré : parmi ceux qui ont un emplacement vide (pour que l'objet
 ## puisse être reçu sans remplacement) ; si tous les sacs sont pleins,
 ## parmi tous les sorciers.
 func _tirer_sorcier(sorciers: Array[Sorcerer]) -> Sorcerer:
 	var eligibles: Array[Sorcerer] = []
 	for s in sorciers:
-		if not _tubes_vides(s).is_empty():
+		if not _emplacements_vides(s).is_empty():
 			eligibles.append(s)
 	if eligibles.is_empty():
 		eligibles = sorciers
 	return eligibles[randi() % eligibles.size()]
 
 
-## Tube du sorcier tiré : parmi ses tubes vides ; s'il n'en a plus,
-## parmi ses 3 tubes (l'objet remplacera le contenu du tube).
-func _tirer_tube(sorcier: Sorcerer) -> int:
-	var vides := _tubes_vides(sorcier)
+## Emplacement du sorcier tiré : parmi ses emplacements vides ; s'il n'en a plus,
+## parmi ses 3 emplacements (l'objet remplacera le contenu de l'emplacement).
+func _tirer_emplacement(sorcier: Sorcerer) -> int:
+	var vides := _emplacements_vides(sorcier)
 	if vides.is_empty():
-		for i in ANIMS_TUYAUX.size():
+		for i in ANIMS_RECEPTACLES.size():
 			vides.append(i)
 	return vides[randi() % vides.size()]
 
 
 ## Objet livré : parmi les objets que personne ne possède (priorité
 ## globale) ; si tout est possédé (cas limite 4×3=12), parmi les objets
-## que le sorcier tiré ne possède pas — il y en a toujours (3 tubes max).
+## que le sorcier tiré ne possède pas — il y en a toujours (3 emplacements max).
 func _tirer_type_index(sorcier: Sorcerer, sorciers: Array[Sorcerer]) -> int:
 	var possedes_tous := {}
 	for s in sorciers:
@@ -572,12 +572,12 @@ func _forcer_rouleaux() -> void:
 			idx_sorcier = i
 			break
 	_rouleaux[Slot.GAUCHE].forcer_cible(idx_sorcier)
-	_rouleaux[Slot.CENTRE].forcer_cible(int(_combinaison["tube"]))
+	_rouleaux[Slot.CENTRE].forcer_cible(int(_combinaison["emplacement"]))
 	_rouleaux[Slot.DROITE].forcer_cible(int(_combinaison["type_index"]))
 
 
 ## Livraison (Q4) : l'objet-attaque du rouleau 3 apparaît au-dessus de la
-## machine puis vole vers le tube du rouleau 2 du sorcier du rouleau 1.
+## machine puis vole vers l'emplacement du rouleau 2 du sorcier du rouleau 1.
 ## Pas de recharge de munitions (set_attack n'y touche pas) ; le tier est
 ## recalculé à l'arrivée par AttackObject (règle : nombre d'attaques du
 ## même élément). La machine devient ensuite inerte (Q19).
@@ -609,20 +609,20 @@ func _livrer() -> void:
 	objet.item_attack_tier = GlobalEnum.AttackTier.I
 	objet.delivre.connect(func(_s: Sorcerer, _t: int) -> void:
 		livraison_terminee.emit())
-	objet.donner_a(sorcier, int(cible["tube"]))
+	objet.donner_a(sorcier, int(cible["emplacement"]))
 
 
 ## Triple désigné par les 3 vitrines : {"couleur": SorcererColor,
-## "tube": 0-2 (Charbon/Énergie/Tainted), "type": AttackType,
+## "emplacement": 0-2 (Charbon/Énergie/Tainted), "type": AttackType,
 ## "type_index": index dans TYPES_OBJETS/SCENES_OBJETS}.
 func resultat() -> Dictionary:
 	var couleur: GlobalEnum.SorcererColor = _couleurs_rouleau[
 		posmod(_rouleaux[Slot.GAUCHE].symbole_central(), _couleurs_rouleau.size())]
-	var tube: int = _rouleaux[Slot.CENTRE].symbole_central() % ANIMS_TUYAUX.size()
+	var emplacement: int = _rouleaux[Slot.CENTRE].symbole_central() % ANIMS_RECEPTACLES.size()
 	var type_index: int = _rouleaux[Slot.DROITE].symbole_central() % TYPES_OBJETS.size()
 	return {
 		"couleur": couleur,
-		"tube": tube,
+		"emplacement": emplacement,
 		"type": TYPES_OBJETS[type_index],
 		"type_index": type_index,
 	}

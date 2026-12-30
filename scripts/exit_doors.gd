@@ -64,11 +64,11 @@ func _on_area_2d_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player_group"):
 		_fading_player = body
 		body.start_exit_fade(_on_exit_fade_done)
-		# Un tube levé (sélection en boutique) se rabat dès le fondu de
-		# sortie : le sorcier quitte la boutique, les tubes sont tous bas
-		# (en niveau, aucun tube n'est jamais sélectionné — sans effet).
+		# Un emplacement levé (sélection en boutique) se rabat dès le fondu de
+		# sortie : le sorcier quitte la boutique, les emplacements sont tous bas
+		# (en niveau, aucun emplacement n'est jamais sélectionné — sans effet).
 		if body is Sorcerer:
-			(body as Sorcerer).fermer_tube_selectionne()
+			(body as Sorcerer).fermer_emplacement_selectionne()
 
 func _on_area_2d_body_exited(body: Node2D) -> void:
 	if body == _fading_player:

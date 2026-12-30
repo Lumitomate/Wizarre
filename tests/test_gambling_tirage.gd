@@ -4,9 +4,9 @@ extends Node2D
 ## tests/test_gambling_tirage.tscn). Complète test_gambling_machine.gd :
 ##  1. Tirage optimisé : l'objet livré n'est jamais possédé par le sorcier
 ##     tiré ; un sorcier avec le sac complet est écarté du tirage quand un
-##     autre a un tube vide ;
+##     autre a un emplacement vide ;
 ##  2. Priorité globale : l'objet tiré n'est possédé par personne quand
-##     c'est possible (c'est le cas dès qu'un sorcier a un tube vide) ;
+##     c'est possible (c'est le cas dès qu'un sorcier a un emplacement vide) ;
 ##  3. Repli : quand tout est possédé (4×3=12), l'objet tiré n'est jamais
 ##     possédé par le sorcier ciblé ;
 ##  4. Forçage des rouleaux : chaque rouleau forcé se cale exactement sur
@@ -31,18 +31,18 @@ func _machine() -> GamblingMachine:
 
 func _configurer_rouleaux(machine: GamblingMachine) -> void:
 	# La machine n'est pas dans l'arbre : _ready n'a pas tourné, on
-	# construit les rouleaux à la main (3 tubes, 12 objets est inutile
+	# construit les rouleaux à la main (3 emplacements, 12 objets est inutile
 	# ici — les tirages ne lisent que les listes de la machine)
 	machine._rouleaux = [
 		machine.get_node("SlotGauche/Vitrine/Rouleau") as GamblingReel,
 		machine.get_node("SlotCentre/Vitrine/Rouleau") as GamblingReel,
 		machine.get_node("SlotDroite/Vitrine/Rouleau") as GamblingReel,
 	]
-	var entrees_tuyaux: Array[Dictionary] = machine._entrees_tuyaux()
+	var entrees_receptacles: Array[Dictionary] = machine._entrees_receptacles()
 	for i in machine._rouleaux.size():
-		# Même source de vérité que la machine : les entrées tuyaux
-		# construites par _entrees_tuyaux (frame 1 des anims pleines)
-		machine._rouleaux[i].configurer(entrees_tuyaux.duplicate(true))
+		# Même source de vérité que la machine : les entrées réceptacles
+		# construites par _entrees_réceptacles (frame 1 des anims pleines)
+		machine._rouleaux[i].configurer(entrees_receptacles.duplicate(true))
 	machine._couleurs_rouleau = [GlobalEnum.SorcererColor.Red, GlobalEnum.SorcererColor.Green]
 
 
@@ -62,7 +62,7 @@ func _ready() -> void:
 func _test_tirage_optimise() -> void:
 	var machine := _machine()
 	_configurer_rouleaux(machine)
-	# s1 a le sac complet (3 tubes) : il est écarté du tirage tant que
+	# s1 a le sac complet (3 emplacements) : il est écarté du tirage tant que
 	# s2 (sac vide) existe ; s2 reçoit toujours un objet « neuf »
 	var s1 := Sorcerer.new()
 	s1.sorcerer_color = GlobalEnum.SorcererColor.Red
@@ -78,7 +78,7 @@ func _test_tirage_optimise() -> void:
 	var echecs := 0
 	for i in 1000:
 		var sorcier := machine._tirer_sorcier(sorciers)
-		var _tube := machine._tirer_tube(sorcier)
+		var _emplacement := machine._tirer_emplacement(sorcier)
 		var type = machine.TYPES_OBJETS[machine._tirer_type_index(sorcier, sorciers)]
 		if machine._types_possedes(sorcier).has(type):
 			echecs += 1
@@ -93,13 +93,13 @@ func _test_tirage_optimise() -> void:
 			objets_nouveaux += 1
 	print("INFO: s2 (sac vide) tiré %d/1000" % tirages_s2)
 	print("INFO: objet que personne ne possède : %d/1000" % objets_nouveaux)
-	_check(tirages_s2 == 1000, "tirage : priorité au sorcier avec tube vide")
+	_check(tirages_s2 == 1000, "tirage : priorité au sorcier avec emplacement vide")
 	_check(objets_nouveaux == 1000, "tirage : objet que personne ne possède")
 	_check(echecs == 0, "tirage : objet jamais possédé par le sorcier tiré")
 	machine.free()
 
 
-# --- 3. Repli : 4 sorciers × 3 tubes = 12 objets, tous possédés --------
+# --- 3. Repli : 4 sorciers × 3 emplacements = 12 objets, tous possédés --------
 func _test_repli() -> void:
 	var machine := _machine()
 	_configurer_rouleaux(machine)
@@ -127,19 +127,19 @@ func _test_repli() -> void:
 	var echecs := 0
 	for i in 500:
 		var sorcier := machine._tirer_sorcier(tous)
-		var _tube := machine._tirer_tube(sorcier)
+		var _emplacement := machine._tirer_emplacement(sorcier)
 		var type = machine.TYPES_OBJETS[machine._tirer_type_index(sorcier, tous)]
 		if machine._types_possedes(sorcier).has(type):
 			echecs += 1
 			print("FAIL: repli — objet possédé par le sorcier tiré")
 	_check(echecs == 0, "repli : objet jamais possédé par le sorcier tiré")
-	# Tous les sacs sont pleins : aucun tube vide n'est choisi
+	# Tous les sacs sont pleins : aucun emplacement vide n'est choisi
 	var vide := false
 	for i in 100:
-		if machine._tube_est_vide(s1, machine._tirer_tube(s1)):
+		if machine._emplacement_est_vide(s1, machine._tirer_emplacement(s1)):
 			vide = true
 			break
-	_check(not vide, "repli : sac plein → tube occupé (remplacement pur)")
+	_check(not vide, "repli : sac plein → emplacement occupé (remplacement pur)")
 	machine.free()
 
 
@@ -147,7 +147,7 @@ func _test_repli() -> void:
 func _test_forcage() -> void:
 	var machine := _machine()
 	# Dans l'arbre cette fois : le _ready tourne, puis _construire_rouleaux
-	# (call_deferred) construit les VRAIS rouleaux (12 objets, 3 tubes,
+	# (call_deferred) construit les VRAIS rouleaux (12 objets, 3 emplacements,
 	# couleurs sans joueurs) — on attend le différé
 	add_child(machine)
 	await get_tree().process_frame

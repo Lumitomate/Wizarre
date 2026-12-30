@@ -67,7 +67,7 @@ func _ready() -> void:
 			"le sorcier respawné peut attaquer (can_fire=true)")
 
 	# Les munitions ne sont pas en cause dans cette régression, mais on
-	# les vérifie : le respawn repart avec les valeurs par défaut (3/tube)
+	# les vérifie : le respawn repart avec les valeurs par défaut (3/emplacement)
 	_check(nouveau.energy_counts == [3, 3, 3],
 			"le sorcier respawné a ses munitions par défaut (3/3/3)")
 

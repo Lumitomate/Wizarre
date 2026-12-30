@@ -3,7 +3,7 @@
 [ext_resource type="Texture2D" uid="uid://cbykh3h34jifa" path="res://assets/sprites/Attaques/Feu/Icone_AtkF/Icone_AtkF1.png" id="243_vfh1o"]
 [ext_resource type="Texture2D" uid="uid://ctlyeo7q7dbs" path="res://assets/sprites/Attaques/Feu/Icone_AtkF/Icone_AtkF2.png" id="244_4mwn5"]
 [ext_resource type="Texture2D" uid="uid://dyxstjbiil77o" path="res://assets/sprites/Attaques/Feu/Icone_AtkF/Icone_AtkF3.png" id="245_48kcf"]
-[ext_resource type="Texture2D" uid="uid://gomr674xo2j2" path="res://assets/sprites/Attaques/Glace/Icone_AtkG/Icone_AtkG1.png" id="246_u3f3q"]
+[ext_resource type="Texture2D" uid="uid://gomr674xo2j2" path="res://assets/sprites/Attaques/Glace/Icone_AtkG/Icone2_AtkG1.png" id="246_u3f3q"]
 [ext_resource type="Texture2D" uid="uid://dvcdo3m65svk0" path="res://assets/sprites/Attaques/Glace/Icone_AtkG/Icone_AtkG2.png" id="247_dqipv"]
 [ext_resource type="Texture2D" uid="uid://b8vf7cgybrqdv" path="res://assets/sprites/Attaques/Glace/Icone_AtkG/Icone_AtkG3.png" id="248_uepvg"]
 [ext_resource type="Texture2D" uid="uid://dqbbt3n35hi2j" path="res://assets/sprites/Attaques/Lumiere/Icone_AtkL/Icone_AtkL1.png" id="249_e86ql"]

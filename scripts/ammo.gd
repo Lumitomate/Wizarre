@@ -2,7 +2,7 @@
 class_name Ammo extends RigidBody2D
 
 # Munition projetée par un spawner. Le joueur la ramasse en la touchant,
-# ce qui ajoute 1 munition dans le tube correspondant du sorcier
+# ce qui ajoute 1 munition dans l'emplacement correspondant du sorcier
 # (le HUD se met à jour via le signal ammo_changed de add_energy).
 #
 # Le type d'ammo choisit le sprite ET le polygone de collision utilisé :
@@ -127,8 +127,8 @@ func _on_pickup_area_body_entered(body: Node2D) -> void:
 	_collected = true
 	var sorcerer: Sorcerer = body
 	# L'ordre de GlobalEnum.EnergyType (Fossil, Pure, Tainted) correspond
-	# exactement aux tubes du sorcier (energy_counts) : Fossil = tube 0, etc.
-	if sorcerer.tube_est_plein(ammo_type):
+	# exactement aux emplacements du sorcier (energy_counts) : Fossil = emplacement 0, etc.
+	if sorcerer.emplacement_est_plein(ammo_type):
 		# Réceptacle PLEIN : la munition ne peut pas y entrer. Plutôt que
 		# disparaître sans explication, elle se désintègre en particules
 		# de lumière qui s'évaporent vers le haut (grammaire Dead Cells /

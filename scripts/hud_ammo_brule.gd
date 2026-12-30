@@ -4,7 +4,7 @@ extends Node2D
 ## ═══════════════════════════════════════════════════════════════════════
 ##  COMBUSTION D'UNE MUNITION DU HUD — petite gerbe d'étincelles colorées
 ## ═══════════════════════════════════════════════════════════════════════
-##  Quand un sort consomme la munition d'un tube, elle ne s'efface pas en
+##  Quand un sort consomme la munition d'un emplacement, elle ne s'efface pas en
 ##  fondu : elle « brûle » d'un coup en une vingtaine d'étincelles (1 px,
 ##  rendu additif) qui giclent puis s'évaporent — version DISCRÈTE des
 ##  étincelles d'ImpactExplosion : pas de grosses particules dessinées,

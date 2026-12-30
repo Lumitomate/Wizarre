@@ -5,8 +5,8 @@ class_name CastShape extends Node2D
 # PUREMENT COSMÉTIQUE : aucun lien avec la physique ou les dégâts, le
 # projectile part comme avant, dans la même frame.
 #
-# - La FORME suit le TUBE d'où part le sort : carré = tube Fossil (0),
-#   triangle = tube Pure (1), rond = tube Tainted (2). Chaque forme est
+# - La FORME suit le EMPLACEMENT d'où part le sort : carré = emplacement Fossil (0),
+#   triangle = emplacement Pure (1), rond = emplacement Tainted (2). Chaque forme est
 #   un masque dessiné à la main (assets/sprites/Attaques/ShaderSpellCast).
 # - La COULEUR suit l'ÉLÉMENT du sort, avec la palette des gemmes du HUD :
 #   feu = orange, glace = bleu, lumière = jaune, plante = vert.

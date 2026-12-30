@@ -2,7 +2,7 @@ extends Node
 
 ## Test headless de la combustion des munitions du HUD : quand un tir
 ## consomme une munition (signal munition_consommee du sorcier), la plus
-## ancienne munition physique du tube disparaît INSTANTANÉMENT dans une
+## ancienne munition physique de l'emplacement disparaît INSTANTANÉMENT dans une
 ## gerbe d'étincelles, SANS passer par le fondu de _reconcilier_munitions —
 ## et la réconciliation déclenchée par le même ammo_changed ne retire
 ## personne en plus. Se ferme seul : RESULT: PASS / RESULT: FAIL (n).
@@ -24,13 +24,13 @@ func _check(condition: bool, label: String) -> void:
 		print("ÉCHEC: ", label)
 
 
-## Corps de munitions comptés pour un tube (méta « tube »), comme
-## _corps_du_tube du HUD — recopié ici pour observer l'OBJET réel, pas
+## Corps de munitions comptés pour un emplacement (méta « emplacement »), comme
+## _corps_emplacement du HUD — recopié ici pour observer l'OBJET réel, pas
 ## l'interne du HUD.
-func _corps_meta(monde: Node2D, tube: int) -> Array:
+func _corps_meta(monde: Node2D, emplacement: int) -> Array:
 	var corps: Array = []
 	for enfant in monde.get_children():
-		if enfant is RigidBody2D and enfant.get_meta("tube", -1) == tube:
+		if enfant is RigidBody2D and enfant.get_meta("emplacement", -1) == emplacement:
 			corps.append(enfant)
 	return corps
 
@@ -112,12 +112,12 @@ func _ready() -> void:
 	await get_tree().create_timer(0.5).timeout
 	_check(_compte_brule(monde) == 0, "la gerbe s'auto-supprime après sa vie")
 
-	# Tube vide : consommation sans corps → pas de crash, pas de gerbe.
+	# Emplacement vide : consommation sans corps → pas de crash, pas de gerbe.
 	var brules_avant := _compte_brule(monde)
 	hud._on_ammo_changed(2, 0)
 	hud._on_munition_consommee(2, GlobalEnum.AttackType.L1)
 	_check(_compte_brule(monde) == brules_avant,
-			"tube vide : aucune gerbe, aucun crash")
+			"emplacement vide : aucune gerbe, aucun crash")
 
 	# Le signal du sorcier est bien branché par brancher_sorcier (chemin
 	# réel : création du HUD, aussi utilisé au respawn). Le sorcier est

@@ -5,7 +5,7 @@ A 2D local multiplayer action game for up to 4 players on one machine. Players c
 ## Characters
 
 **Sorcerer**:
-A player-controlled character. Each sorcerer has a color (Red, Green, Blue, Yellow), a set of lives, and three attack tubes.
+A player-controlled character. Each sorcerer has a color (Red, Green, Blue, Yellow), a set of lives, and three attack emplacements.
 _Avoid_: Mage, Wizard, Spellcaster
 
 **Enemy**:
@@ -14,12 +14,16 @@ _Avoid_: Monster, Mob, Foe
 
 ## Combat
 
-**Attack Tube**:
-One of three spell slots per sorcerer, each bound to a face button (ATK1, ATK2, ATK3) and holding one attack type with its own ammunition.
-_Avoid_: Tube (alone is fine), Slot, Weapon
+**Attack Emplacement**:
+One of three spell slots per sorcerer, each bound to a face button (ATK1, ATK2, ATK3) and to a Family (Fossil, Pure, Tainted). A receptacle is installed into it.
+_Avoid_: Tube, Slot, Weapon
+
+**Receptacle**:
+The container installed into an attack emplacement: a frame holding the attack icon at its center, with four corner pixels showing its ammunition. Each receptacle carries one attack (an Element with its shared tier) and its own ammunition count; in the Cabin it travels on the conveyor chain.
+_Avoid_: Tube, Pipe, Frame, Carrier
 
 **Attack Family**:
-The energy associated with an attack tube: Fossil, Pure, or Tainted. A fourth family, Green, is currently unused.
+The energy associated with an attack emplacement: Fossil, Pure, or Tainted. A fourth family, Green, is currently unused.
 _Avoid_: Element (reserved for attack types), Color, Category, School
 
 **Attack Type**:
@@ -27,15 +31,15 @@ The specific spell a sorcerer fires. There are 13 types across 4 elements: Fireb
 _Avoid_: Spell, Ability, Move
 
 **Element**:
-The group of attack types sharing the first letter of their type code (F, G, L, P). All attacks of the same element owned by a sorcerer share a tier. An attack and a power-up belong to an Element; only a tube belongs to a Family. The two are independent: a power-up of any element can be placed into any attack tube, whatever that tube's family.
-_Avoid_: Family (reserved for tubes), Type, Kind
+The group of attack types sharing the first letter of their type code (F, G, L, P). All attacks of the same element owned by a sorcerer share a tier. An attack and a power-up belong to an Element; only an emplacement belongs to a Family. The two are independent: a power-up of any element can be placed into any attack emplacement, whatever that emplacement's family.
+_Avoid_: Family (reserved for emplacements), Type, Kind
 
 **Attack Tier**:
 The power level of an attack, from I (Bronze) to III (Gold). The tier is shared by every attack of the same element a sorcerer owns: collecting a second attack of an element upgrades the first one too. Higher tiers deal more damage or have larger area of effect.
 _Avoid_: Level, Rank, Grade
 
 **Ammunition**:
-A limited resource that refills between levels. Each attack tube has its own ammunition count.
+A limited resource that refills between levels. Each receptacle has its own ammunition count.
 _Avoid_: Ammo (colloquial), Bullet, Charge
 
 **Damage**:
@@ -89,11 +93,11 @@ The sorcerer randomly chosen at each Shophands visit to decide who receives the 
 _Avoid_: Chooser, Dealer, Giver
 
 **Power-up**:
-An item dropped by enemies or placed in the shop, carrying a single attack type (hence an Element — never a Family). Collecting it changes a sorcerer's attack configuration; it can be assigned to any of the sorcerer's three attack tubes.
+An item dropped by enemies or placed in the shop, carrying a single attack type (hence an Element — never a Family). Collecting it changes a sorcerer's attack configuration; it can be assigned to any of the sorcerer's three attack emplacements.
 _Avoid_: Pickup, Bonus, Collectible
 
 **Cabin**:
-The shop fixture that replaces the glass Bubble. A sorcerer locks inside, chooses an attack tube, and a robotic arm installs the shop's power-up into that tube. The cabin holds a power-up while unused, and is inert once consumed.
+The shop fixture that replaces the glass Bubble. A sorcerer locks inside, chooses an attack emplacement, and the shop's power-up is installed into it. The cabin holds a power-up while unused, and is inert once consumed.
 Naming: the node instantiated in the shop scenes is `Bubble2`; its internal root (scene `bubble_cabine.tscn`, script `cabin.gd`) is named `BubbleCabine`. A shop script that looks for `BubbleCabine` from the scene root gets `null` — look up `Bubble2` instead.
 _Avoid_: Bubble V2, Bulle, Machine
 

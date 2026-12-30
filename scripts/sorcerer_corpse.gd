@@ -32,7 +32,7 @@ var controller_id: int = 0
 ## manette). < 0 = pas de respawn (comportement d'origine des magasins).
 var respawn_delay: float = -1.0
 var _respawn_timer: float = 0.0
-## Config de spawn du joueur remplacé (can_fire / tubes_selectable),
+## Config de spawn du joueur remplacé (can_fire / emplacements_selectable),
 ## capturée à la mort pour la restituer au respawn
 var _respawn_config: Dictionary = {}
 
@@ -51,7 +51,7 @@ static func from_sorcerer(sorcerer: Sorcerer, p_respawn_delay: float = -1.0) -> 
 	corpse.controller_id = sorcerer.controller_id
 	corpse.respawn_delay = p_respawn_delay
 	# La config du joueur mort est restituée au respawn (homepage :
-	# attaques activées, tubes non sélectables, ET le flag in_homepage —
+	# attaques activées, emplacements non sélectables, ET le flag in_homepage —
 	# sans lui, le sorcier respawné est traité comme un sorcier de
 	# magasin : sa mort suivante ne re-spawn JAMAIS, et s'il est le
 	# dernier en vie, il déclenche un reset de run depuis la homepage)
@@ -63,7 +63,7 @@ static func from_sorcerer(sorcerer: Sorcerer, p_respawn_delay: float = -1.0) -> 
 		# can_fire=false à jamais (plus aucune attaque possible sur la
 		# homepage, reproductible en spammant l'attaque puis en mourant).
 		"can_fire": true,
-		"tubes_selectable": sorcerer.tubes_selectable,
+		"emplacements_selectable": sorcerer.emplacements_selectable,
 		"in_homepage": sorcerer.in_homepage,
 	}
 	corpse.position = sorcerer.position

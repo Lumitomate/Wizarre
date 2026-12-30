@@ -33,7 +33,7 @@ func _ready() -> void:
 		porte.lancer_cinematique()
 
 
-## Livraison terminée : l'objet a rejoint le tube du sorcier désigné,
+## Livraison terminée : l'objet a rejoint l'emplacement du sorcier désigné,
 ## la porte de sortie s'ouvre.
 func _on_machine_livraison() -> void:
 	$ShopDoor.play()

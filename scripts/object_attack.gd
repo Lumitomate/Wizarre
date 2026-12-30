@@ -6,10 +6,10 @@ class_name AttackObject extends Area2D
 signal attrapee(sorcier: Sorcerer)
 
 ## Émis à la FIN du vol d'absorption, quand le sort est chargé dans le
-## tube (juste avant la libération de l'objet) : la machine à sous du
+## emplacement (juste avant la libération de l'objet) : la machine à sous du
 ## casino s'en sert pour savoir quand ouvrir la porte de sortie
 ## (cf. gambling_machine.gd).
-signal delivre(sorcier: Sorcerer, tube_index: int)
+signal delivre(sorcier: Sorcerer, emplacement_index: int)
 
 var item_attack_family: GlobalEnum.AttackFamily
 @export var item_attack_type: GlobalEnum.AttackType
@@ -25,23 +25,23 @@ var animation_name: String
 # --- Vol d'absorption (prise de l'objet) ---
 # Au contact : collision coupée, signal attrapee émis (les portes des
 # hôtes s'ouvrent — inchangé), puis l'objet s'envole en arc de cloche
-# vers le tube sélectionné du sorcier en rétrécissant et en fondant
+# vers l'emplacement sélectionné du sorcier en rétrécissant et en fondant
 # vers une petite sphère blanche (générée en code). Le sort n'est
-# chargé dans le tube qu'à l'ARRIVÉE (set_attack → icône + délai de
+# chargé dans l'emplacement qu'à l'ARRIVÉE (set_attack → icône + délai de
 # refermeture du sac), pour que le vol garde son sens : l'objet rejoint
-# visiblement un tube encore vide. Le signal attrapee, lui, reste émis
+# visiblement un emplacement encore vide. Le signal attrapee, lui, reste émis
 # au contact : aucun impact gameplay.
 const VOL_DURATION := 0.6      # vol complet (rétrécissement sur la 1re moitié)
 const VOL_ARC_HAUTEUR := 40.0  # sommet de l'arc au-dessus de la ligne de vol
 const VOL_SPHERE_DIAMETRE := 12.0  # diamètre final de la perle (unités locales)
-const VOL_ABSORPTION := 0.05   # fondu d'absorption dans le tube à l'arrivée
+const VOL_ABSORPTION := 0.05   # fondu d'absorption dans l'emplacement à l'arrivée
 
 # --- Objet vivant (lévitation, ébranlement, onde de chaleur) ---
 # Mêmes réglages que le titre Wezarb vivant (cf. liquid_flow_controller) :
 # les deux motifs partagent la grammaire « objet vivant ».
 const LEVITATION_AMPLITUDE := 5.0   # oscillation verticale (px locaux)
 const LEVITATION_PERIODE := 2.0     # durée d'un cycle complet (s)
-const POUSSANCE_DISTANCE := 13.0    # recul au contact sans tube (px locaux)
+const POUSSANCE_DISTANCE := 13.0    # recul au contact sans emplacement (px locaux)
 const POUSSANCE_DUREE := 0.13       # poussee avant le retour élastique (s)
 const RETOUR_ELASTIQUE_DUREE := 2.1 # oscillations décroissantes (s)
 const ONDE_PERIODE := 2.0           # délai entre deux ondes de chaleur (s)
@@ -56,10 +56,10 @@ const ONDE_ACTIVE := false
 const HEAT_SHADER := preload("res://assets/shaders/heat_wave.gdshader")
 
 var _sorcier_cible: Sorcerer = null
-## Tube de destination FORCÉ (>= 0) : utilisé par la livraison dirigée de
+## Emplacement de destination FORCÉ (>= 0) : utilisé par la livraison dirigée de
 ## la machine à sous (donner_a) — le rouleau central de la machine décide
-## du tube, pas la sélection du joueur ni la famille de l'attaque.
-var _tube_force: int = -1
+## de l'emplacement, pas la sélection du joueur ni la famille de l'attaque.
+var _emplacement_force: int = -1
 var _depart: Vector2 = Vector2.ZERO
 var _sphere: Node2D = null
 # Garde anti double-catch : la coupure de collision est différée (serveur
@@ -84,7 +84,7 @@ static var _onde_texture: ImageTexture = null
 func _ready() -> void:
 	_phase_levitation = randf() * TAU
 	# Groupe permettant au sorcier de retrouver les objets qui le
-	# chevauchent : quand il ouvre un tube alors que le contact date
+	# chevauchent : quand il ouvre un emplacement alors que le contact date
 	# d'avant la sélection, aucun body_entered ne repartira (il est déjà
 	# immobile sur l'objet) — c'est lui qui relance la tentative.
 	add_to_group("attack_object_group")
@@ -99,14 +99,14 @@ func _ready() -> void:
 	$ObjetAttaqueAnimation.play(animation_name)
 	
 ## Livraison dirigée (machine à sous du casino, Q4) : lance le vol
-## d'absorption vers le sorcier désigné en FORÇANT l'index du tube de
+## d'absorption vers le sorcier désigné en FORÇANT l'index de l'emplacement de
 ## destination — pas de contact requis, la machine « offre » l'objet.
 ## Émet attrapee (parité avec la prise au contact) ; le signal delivre
 ## partira à la fin du vol (cf. _finaliser).
-func donner_a(sorcier: Sorcerer, tube_index: int) -> void:
+func donner_a(sorcier: Sorcerer, emplacement_index: int) -> void:
 	if _attrapee_deja:
 		return
-	_tube_force = clampi(tube_index, 0, 2)
+	_emplacement_force = clampi(emplacement_index, 0, 2)
 	_attrapee_deja = true
 	_sorcier_cible = sorcier
 	set_deferred("monitoring", false)
@@ -122,8 +122,8 @@ func _on_body_entered(body: Node2D) -> void:
 
 ## Tente d'attraper l'objet au nom d'un sorcier — logique partagée entre
 ## le contact initial (body_entered) et la relance à l'ouverture d'un
-## tube (cf. Sorcerer.select_tube) : si le sorcier est déjà immobile sur
-## l'objet quand il ouvre son tube, aucun body_entered ne repartira, il
+## emplacement (cf. Sorcerer.select_emplacement) : si le sorcier est déjà immobile sur
+## l'objet quand il ouvre son emplacement, aucun body_entered ne repartira, il
 ## faut donc retenter depuis l'extérieur. Retourne true si le vol de
 ## capture a été lancé.
 func essayer_attraper(sorcier: Sorcerer) -> bool:
@@ -134,11 +134,11 @@ func essayer_attraper(sorcier: Sorcerer) -> bool:
 	if not overlaps_body(sorcier):
 		return false
 	
-	# En boutique : le remplacement n'a lieu que si un tube est activé.
+	# En boutique : le remplacement n'a lieu que si un emplacement est activé.
 	# Sinon l'objet reste en place MAIS réagit : il est bousculé
 	# légèrement et revient élastiquement à sa place (règle du titre
 	# Wezarb vivant, cf. _ebranler).
-	if sorcier.in_shop and sorcier.selected_tube == -1:
+	if sorcier.in_shop and sorcier.selected_emplacement == -1:
 		_ebranler(sorcier)
 		return false
 	
@@ -149,7 +149,7 @@ func essayer_attraper(sorcier: Sorcerer) -> bool:
 ## Démarre le vol d'absorption : collision coupée (l'objet n'est plus
 ## attrapable), rétrécissement + fondu vers la sphère blanche sur la
 ## première moitié du vol, arc de cloche piloté par _vol_etape (cible
-## suivie en live : le sorcier peut marcher et changer de tube). Le
+## suivie en live : le sorcier peut marcher et changer de emplacement). Le
 ## sort est chargé à l'arrivée (cf. _finaliser) ; l'objet n'est libéré
 ## qu'à la fin de l'absorption.
 func _lancer_vol(sorcerer: Sorcerer) -> void:
@@ -165,7 +165,7 @@ func _lancer_vol(sorcerer: Sorcerer) -> void:
 		_onde.queue_free()
 		_onde = null
 	# Sphère LUMINEUSE qui remplace l'objet en vol (enfant : hérite du
-	# rétrécissement du parent) — même langage que le rayon des tubes :
+	# rétrécissement du parent) — même langage que le rayon des emplacements :
 	# halo additive coloré par la famille de l'objet + cœur blanc-brûlant.
 	var couleur: Color = WizardPalette.get_attack_family_color(item_attack_type)
 	_sphere = _creer_sphere(couleur)
@@ -183,59 +183,59 @@ func _lancer_vol(sorcerer: Sorcerer) -> void:
 	fondu.set_parallel(true)
 	fondu.tween_property(sprite, "modulate:a", 0.0, VOL_DURATION * 0.5)
 	fondu.tween_property(_sphere, "modulate:a", 1.0, VOL_DURATION * 0.5)
-	# Arc de cloche (cible suivie en live), puis absorption dans le tube
+	# Arc de cloche (cible suivie en live), puis absorption dans l'emplacement
 	var vol := create_tween()
 	vol.tween_method(_vol_etape, 0.0, 1.0, VOL_DURATION)
 	vol.tween_callback(_absorption)
 
 ## Une étape du vol : t ∈ [0, 1] le long de la ligne départ → cible
 ## actuelle, avec un sommet en cloche (sinus) recalculé chaque frame sur
-## la position COURANTE du tube (le sorcier bouge pendant le vol).
+## la position COURANTE de l'emplacement (le sorcier bouge pendant le vol).
 func _vol_etape(t: float) -> void:
-	var cible := _position_tube()
+	var cible := _position_emplacement()
 	var ligne := _depart.lerp(cible, t)
 	global_position = ligne + Vector2(0, -VOL_ARC_HAUTEUR * sin(PI * t))
 
-## Position actuelle du tube de destination (suivi en live : le sorcier
-## bouge, et peut changer de tube sélectionné en cours de vol — la
-## sphère rejoint le tube sélectionné à l'arrivée).
-func _position_tube() -> Vector2:
+## Position actuelle de l'emplacement de destination (suivi en live : le sorcier
+## bouge, et peut changer de emplacement sélectionné en cours de vol — la
+## sphère rejoint l'emplacement sélectionné à l'arrivée).
+func _position_emplacement() -> Vector2:
 	if _sorcier_cible == null or not is_instance_valid(_sorcier_cible):
 		return _depart
-	var sac := _sorcier_cible.get_node_or_null("PipeManager") as PipeManager
+	var sac := _sorcier_cible.get_node_or_null("SacManager") as SacManager
 	if sac == null:
 		return _sorcier_cible.global_position
-	var tube := sac.get_tube_node(_tube_cible(_sorcier_cible))
-	if tube == null:
+	var emplacement := sac.get_emplacement_node(_emplacement_cible(_sorcier_cible))
+	if emplacement == null:
 		return _sorcier_cible.global_position
-	return tube.global_position
+	return emplacement.global_position
 
-## Index du tube de destination : forcé si la livraison vient de la
-## machine à sous (donner_a), sinon le tube SÉLECTIONNÉ par le joueur en
+## Index de l'emplacement de destination : forcé si la livraison vient de la
+## machine à sous (donner_a), sinon l'emplacement SÉLECTIONNÉ par le joueur en
 ## boutique. Un objet porte un ÉLÉMENT (feu/glace/lumière/plante), jamais
-## une famille d'énergie : il peut aller dans n'importe lequel des 3 tubes
-## (cf. CONTEXT.md). Si aucun tube n'est sélectionné, on retombe sur un
-## tube par défaut — non pas « la famille de l'objet », mais le tube que
+## une famille d'énergie : il peut aller dans n'importe lequel des 3 emplacements
+## (cf. CONTEXT.md). Si aucun emplacement n'est sélectionné, on retombe sur un
+## emplacement par défaut — non pas « la famille de l'objet », mais l'emplacement que
 ## sa famille d'énergie a l'habitude d'occuper.
-func _tube_cible(sorcier: Sorcerer) -> int:
-	if _tube_force >= 0:
-		return _tube_force
-	var tube_index: int = sorcier.selected_tube
-	if tube_index == -1:
+func _emplacement_cible(sorcier: Sorcerer) -> int:
+	if _emplacement_force >= 0:
+		return _emplacement_force
+	var emplacement_index: int = sorcier.selected_emplacement
+	if emplacement_index == -1:
 		match item_attack_family:
 			GlobalEnum.AttackFamily.Fossil:
-				tube_index = 0   # Fossil
+				emplacement_index = 0   # Fossil
 			GlobalEnum.AttackFamily.Pure:
-				tube_index = 1   # Pure
+				emplacement_index = 1   # Pure
 			GlobalEnum.AttackFamily.Tainted:
-				tube_index = 2   # Tainted
+				emplacement_index = 2   # Tainted
 			_:
-				tube_index = 0
-	return tube_index
+				emplacement_index = 0
+	return emplacement_index
 
-## Arrivée dans le tube : onde radiale d'arrivée (l'anneau jaillit de la
-## bouche du tube dès le début de l'absorption) puis absorption visuelle
-## (la sphère fond dans le tube) et chargement du sort.
+## Arrivée dans l'emplacement : onde radiale d'arrivée (l'anneau jaillit de la
+## bouche de l'emplacement dès le début de l'absorption) puis absorption visuelle
+## (la sphère fond dans l'emplacement) et chargement du sort.
 func _absorption() -> void:
 	_lancer_onde_arrivee()
 	if _sphere == null or not is_instance_valid(_sphere):
@@ -246,37 +246,37 @@ func _absorption() -> void:
 	fondu.tween_callback(_finaliser)
 
 ## Onde d'arrivée : anneau radial coloré par la famille de l'objet,
-## géré par le PipeManager (même langage visuel que le flash de
+## géré par le SacManager (même langage visuel que le flash de
 ## sélection). Déclenchée au début de l'absorption — l'instant où la
-## sphère touche le tube.
+## sphère touche l'emplacement.
 func _lancer_onde_arrivee() -> void:
 	if _sorcier_cible == null or not is_instance_valid(_sorcier_cible):
 		return
-	var sac := _sorcier_cible.get_node_or_null("PipeManager") as PipeManager
+	var sac := _sorcier_cible.get_node_or_null("SacManager") as SacManager
 	if sac == null:
 		return
-	sac.flasher_onde(_tube_cible(_sorcier_cible), item_attack_type)
+	sac.flasher_onde(_emplacement_cible(_sorcier_cible), item_attack_type)
 
-## Chargement du sort dans le tube de destination : tube re-déterminé à
+## Chargement du sort dans l'emplacement de destination : emplacement re-déterminé à
 ## l'arrivée (le joueur peut avoir changé de sélection pendant le vol)
 ## et tier recalculé sur les sorts ACTUELS du sorcier. Puis libération.
 func _finaliser() -> void:
 	if _sorcier_cible != null and is_instance_valid(_sorcier_cible):
-		var tube_index := _tube_cible(_sorcier_cible)
+		var emplacement_index := _emplacement_cible(_sorcier_cible)
 		# Tier = nombre d'attaques du même élément que le joueur aura
 		# après l'échange (1 → tier I, 2 → tier II, 3 ou plus → tier III).
-		# On simule l'ajout de l'objet dans le tube pour que le comptage
+		# On simule l'ajout de l'objet dans l'emplacement pour que le comptage
 		# inclue le nouvel objet lui-même.
 		var projected_spells: Dictionary = _sorcier_cible.spells.duplicate(true)
-		projected_spells[tube_index] = { "attack_type": item_attack_type, "attack_tier": 0 }
+		projected_spells[emplacement_index] = { "attack_type": item_attack_type, "attack_tier": 0 }
 		var tier: int = SpellRules.compute_tier(projected_spells, item_attack_type)
-		_sorcier_cible.set_attack(tube_index, item_attack_type, tier)
-		delivre.emit(_sorcier_cible, tube_index)
+		_sorcier_cible.set_attack(emplacement_index, item_attack_type, tier)
+		delivre.emit(_sorcier_cible, emplacement_index)
 	queue_free()
 
 ## Petite sphère lumineuse générée en code (aucun asset) : deux couches
 ## additives — un HALO coloré (l'élément) et un CŒUR blanc-brûlant —
-## sur une texture à fondu doux, même langage que le rayon des tubes.
+## sur une texture à fondu doux, même langage que le rayon des emplacements.
 ## Le conteneur porte l'alpha (fondu du vol et d'absorption) ; les
 ## couleurs sont posées par couche pour que le cœur reste blanc quelle
 ## que soit la teinte de l'élément.

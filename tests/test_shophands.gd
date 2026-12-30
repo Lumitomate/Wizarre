@@ -262,7 +262,7 @@ func _test_shop(nb_joueurs: int) -> void:
 		# l'objet à son ancienne base du centre du cadre). C'est la BASE
 		# qu'on vérifie, pas la position brute : si l'objet est attrapé
 		# pendant sa montée (légitime, hitbox active à mi-émergence), il
-		# vole vers le tube et sa position ne dit plus rien du bloc.
+		# vole vers l'emplacement et sa position ne dit plus rien du bloc.
 		await _frames(30)
 		_check(is_instance_valid(shop._objet) \
 			and shop._objet._base_position.distance_to(arrivee) < 1.0,

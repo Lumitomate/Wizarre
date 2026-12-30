@@ -40,7 +40,7 @@ func _frames(n: int) -> void:
 func _creer_sorcier() -> Sorcerer:
 	var sorcier: Sorcerer = load("res://scenes/entities/players/sorcerer.tscn").instantiate()
 	# spells doit être rempli AVANT l'ajout à l'arbre : le sac du sorcier
-	# lit les 3 tubes à son _ready pour afficher les icônes
+	# lit les 3 emplacements à son _ready pour afficher les icônes
 	for i in 3:
 		sorcier.spells[i] = { "attack_type": GlobalEnum.AttackType.F0, "attack_tier": 0 }
 	add_child(sorcier)

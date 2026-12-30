@@ -49,13 +49,13 @@ func _ready() -> void:
 	await get_tree().create_timer(1.2).timeout
 	_check(_gemme_repos(gem), "re-déclenchement en plein tremblement : retour au repos propre")
 
-	# Tube inconnu : sans effet ni crash
+	# Emplacement inconnu : sans effet ni crash
 	hud._on_tentative_sans_munition(3)
 	hud._on_tentative_sans_munition(-1)
 	await get_tree().process_frame
-	_check(_gemme_repos(gem), "un tube inconnu est ignoré sans effet")
+	_check(_gemme_repos(gem), "un emplacement inconnu est ignoré sans effet")
 
-	# Les AUTRES gemmes ne réagissent pas au tube 0
+	# Les AUTRES gemmes ne réagissent pas à l'emplacement 0
 	var pure: AnimatedSprite2D = hud.get_node("HudPure")
 	_check(_gemme_repos(pure), "les autres gemmes restent au repos")
 

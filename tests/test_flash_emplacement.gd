@@ -1,13 +1,13 @@
 extends Node
-## Test headless du flash de sélection des tubes : rayon créé au
-##moment de la sortie d'un tube, couleur selon la famille du sort
+## Test headless du flash de sélection des emplacements : rayon créé au
+##moment de la sortie d'un emplacement, couleur selon la famille du sort
 ## (feu → rouge, vide → blanc), pas de flash pour le sorcier d'affichage
-## du pause, re-flash sur changement de tube. Lancé comme scène :
-## godot --headless res://tests/test_flash_tube.tscn
+## du pause, re-flash sur changement de emplacement. Lancé comme scène :
+## godot --headless res://tests/test_flash_emplacement.tscn
 
 var step := 0
 var sorcier: Sorcerer
-var sac: PipeManager
+var sac: SacManager
 
 
 func _ready() -> void:
@@ -16,43 +16,43 @@ func _ready() -> void:
 	sorcier.controller_id = 0
 	sorcier.load_data()
 	add_child(sorcier)
-	sac = sorcier.get_node("PipeManager")
+	sac = sorcier.get_node("SacManager")
 
 
-func _flash_color(tube_idx: int) -> Color:
-	var pipe = sac.get_tube_node(tube_idx)
-	return pipe._flash.modulate if pipe != null and pipe._flash != null else Color(-1, -1, -1, -1)
+func _flash_color(emplacement_idx: int) -> Color:
+	var receptacle = sac.get_emplacement_node(emplacement_idx)
+	return receptacle._flash.modulate if receptacle != null and receptacle._flash != null else Color(-1, -1, -1, -1)
 
 
 func _physics_process(_delta: float) -> void:
 	step += 1
 	if step == 3:
-		# Tube 0 = feu (F1) → flash rouge attendu
+		# Emplacement 0 = feu (F1) → flash rouge attendu
 		sorcier.spells[0] = {"attack_type": GlobalEnum.AttackType.F1, "attack_tier": 0}
-		sorcier.select_tube(0)
+		sorcier.select_emplacement(0)
 		var c := _flash_color(0)
-		print("flash tube feu: ", c, " (rouge ~#ff5544 attendu)")
+		print("flash emplacement feu: ", c, " (rouge ~#ff5544 attendu)")
 	if step == 5:
-		# Changement de tube : tube 1 VIDÉ explicitement (load_data le remplit
+		# Changement de emplacement : emplacement 1 VIDÉ explicitement (load_data le remplit
 		# avec les sorts par défaut) → flash blanc, et le rayon est réutilisé
 		sorcier.spells[1] = {}
-		sorcier.select_tube(1)
-		print("flash tube vide: ", _flash_color(1), " (blanc 1,1,1,1 attendu)")
-		print("rayon unique (réutilisé): ", sac.get_tube_node(1)._flash != null, " (true attendu)")
+		sorcier.select_emplacement(1)
+		print("flash emplacement vide: ", _flash_color(1), " (blanc 1,1,1,1 attendu)")
+		print("rayon unique (réutilisé): ", sac.get_emplacement_node(1)._flash != null, " (true attendu)")
 	if step == 7:
-		# Refermeture (ré-appui sur le tube sorti) : PAS de nouveau flash —
+		# Refermeture (ré-appui sur l'emplacement sorti) : PAS de nouveau flash —
 		# vérifié structurellement : le tween du flash n'est PAS recréé
-		var tween_avant: Tween = sac.get_tube_node(1)._flash_tween
-		sorcier.select_tube(1)  # ré-appui → refermeture
+		var tween_avant: Tween = sac.get_emplacement_node(1)._flash_tween
+		sorcier.select_emplacement(1)  # ré-appui → refermeture
 		print("refermeture sans re-flash (tween inchangé): ",
-			sac.get_tube_node(1)._flash_tween == tween_avant, " (true attendu)")
+			sac.get_emplacement_node(1)._flash_tween == tween_avant, " (true attendu)")
 	if step == 9:
 		# Sorcier d'affichage du pause (frozen) : aucun flash
 		sorcier.frozen = true
 		var avant := _flash_color(1).a
-		sorcier.select_tube(2)
+		sorcier.select_emplacement(2)
 		print("flash en pause (frozen) bloqué: ", _flash_color(1).a == avant,
-			" (true attendu; rayon tube 2 non créé: ", sac.get_tube_node(2)._flash == null, ")")
+			" (true attendu; rayon emplacement 2 non créé: ", sac.get_emplacement_node(2)._flash == null, ")")
 	if step == 11:
 		# Table de couleurs : les 4 familles + vide
 		var wp := WizardPalette

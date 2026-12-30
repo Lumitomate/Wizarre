@@ -8,10 +8,10 @@ func _ready():
 	WarmupRendu.lancer(self)
 	# can_fire=true : les attaques sont utilisables sur l'écran home
 	# (tir ami : les joueurs peuvent s'atteindre entre eux).
-	# PAS de tubes_selectable ici : X/Y/B doivent uniquement TIRER — en
+	# PAS d'emplacements_selectable ici : X/Y/B doivent uniquement TIRER — en
 	# le laissant à true, la fenêtre de cooldown après un tir (can_fire
-	# false pendant 0,4 s) ouvrait la branche tubes_selectable et un
-	# spam des boutons soulevait les tuyaux (exploit corrigé).
+	# false pendant 0,4 s) ouvrait la branche emplacements_selectable et un
+	# spam des boutons soulevait les réceptacles (exploit corrigé).
 	# in_homepage=true : si un joueur perd toutes ses vies, son cadavre
 	# reste 1,5 s puis il respawn (valeurs par défaut, comme une nouvelle
 	# manette) — jamais de game over sur cet écran.

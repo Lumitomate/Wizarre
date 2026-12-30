@@ -6,11 +6,11 @@ extends Node2D
 ## Concept (validé avec le propriétaire, commun aux deux salles) :
 ##  - Chaque joueur arrive par sa porte d'entrée (cinématique, cf.
 ##    entry_door_cinematic.gd) dans son couloir.
-##  - À l'entrée, les tubes de chaque joueur sont VIDÉS (aucun sort,
+##  - À l'entrée, les emplacements de chaque joueur sont VIDÉS (aucun sort,
 ##    aucune icône), à CHAQUE passage.
 ##  - Face à lui, une CABINE (bubble_cabine.tscn, cf. CONTEXT.md) tenant
 ##    un objet visible dès l'arrivée. Le sorcier y entre : la porte se
-##    referme derrière lui et le rituel de choix du tube démarre
+##    referme derrière lui et le rituel de choix de l'emplacement démarre
 ##    (cf. cabin.gd).
 ##  - LA FIN DU RITUEL (sort installé — signal sort_installe) fait les
 ##    DEUX : elle valide le couloir (tous les couloirs ACTIFS validés →
@@ -57,7 +57,7 @@ func _ready() -> void:
 		# Règle de l'intro : le joueur arrive sans aucune attaque. Les
 		# sorts ont été chargés de la run précédente : on les vide ici
 		# (à CHAQUE passage, règle validée), icônes du sac comprises.
-		_vider_tubes(player)
+		_vider_emplacements(player)
 	# Repli selon le nombre de joueurs : couloirs actifs, scellement des
 	# couloirs en trop, élimination de leurs objets (sous-classe).
 	_configurer_couloirs(ids.size())
@@ -116,18 +116,18 @@ func _sceller_zone(debut: Vector2i, fin: Vector2i) -> void:
 			tilemap.set_cell(Vector2i(x, y), SOURCE_ID, BLOC_SCELLEMENT)
 
 
-## Vide les 3 tubes du sorcier (aucun sort, aucune icône, tube désélectionné).
-func _vider_tubes(player: Sorcerer) -> void:
+## Vide les 3 emplacements du sorcier (aucun sort, aucune icône, emplacement désélectionné).
+func _vider_emplacements(player: Sorcerer) -> void:
 	player.spells = {0: {}, 1: {}, 2: {}}
-	player.selected_tube = -1
-	if player.has_node("PipeManager"):
-		player.get_node("PipeManager").refresh_all()
+	player.selected_emplacement = -1
+	if player.has_node("SacManager"):
+		player.get_node("SacManager").refresh_all()
 
 
 ## Fin du rituel d'une cabine (sort installé, juste avant la réouverture
 ## de ses portes) : la porte défi du couloir s'ouvre ET le couloir est
 ## validé ; tous les couloirs actifs validés ouvrent la ShopDoor.
-func _on_cabine_installee(_sorcier: Sorcerer, _tube: int, _type: int, _tier: int,
+func _on_cabine_installee(_sorcier: Sorcerer, _emplacement: int, _type: int, _tier: int,
 		couloir: int) -> void:
 	_ouvrir_porte_couloir(couloir)
 	_rituels_finis[couloir] = true

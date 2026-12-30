@@ -2,11 +2,11 @@ extends Node
 ## Test headless de la cabine (Cabin) : remplace la bulle de verre.
 ## Vérifie, en pilotant la cabine par ses seams (entrer / appui_bouton) :
 ##  - l'objet est intrapable (lévitation conservée) ;
-##  - un sorcier qui entre est enfermé ; les tuyaux sortent SEULEMENT une
+##  - un sorcier qui entre est enfermé ; les réceptacles sortent SEULEMENT une
 ##    fois la porte fermée, de gauche à droite, et le panneau apparaît ;
 ##  - tant que la porte n'est pas fermée, les appuis ne font rien ;
 ##  - une lumière maintenue jusqu'au bout verrouille le choix ;
-##  - explosion + sortie du tuyau, puis le bras installe le sort :
+##  - explosion + sortie du réceptacle, puis le bras installe le sort :
 ##    set_attack RÉEL, signal sort_installe, cabine inerte ensuite ;
 ##  - une cabine sans objet est inerte (entrer ne fait rien) ;
 ##  - une cabine VERROUILLÉE est fermée de base (porte fermée, entrée
@@ -24,7 +24,7 @@ var sorcier: Sorcerer
 
 var step := 0
 var _failures := 0
-var _positions_tuyaux: Array[Vector2] = []
+var _positions_receptacles: Array[Vector2] = []
 var _objet: AttackObject = null
 
 var _pressed := false
@@ -45,7 +45,7 @@ var _verrou_ouvert_verifie := false
 var _verrou_occup_verifie := false
 
 var _signal_recu := false
-var _signal_tube := -1
+var _signal_emplacement := -1
 var _signal_type := -1
 
 
@@ -57,9 +57,9 @@ func _check(cond: bool, label: String) -> void:
 		_failures += 1
 
 
-func _tuyau(i: int) -> Node2D:
-	return [inst.get_node("Pipe Fossil"), inst.get_node("Pipe energy"),
-		inst.get_node("Pipe tainted")][i] as Node2D
+func _receptacle(i: int) -> Node2D:
+	return [inst.get_node("Receptacle Fossil"), inst.get_node("Receptacle energy"),
+		inst.get_node("Receptacle tainted")][i] as Node2D
 
 
 func _ready() -> void:
@@ -116,9 +116,9 @@ func _ready() -> void:
 	sorcier.energy_counts = [1, 2, 3]
 	sorcier.global_position = Vector2(400.0, 20.0)
 
-	inst.sort_installe.connect(func(_s: Sorcerer, tube: int, type: int, tier: int) -> void:
+	inst.sort_installe.connect(func(_s: Sorcerer, emplacement: int, type: int, tier: int) -> void:
 		_signal_recu = true
-		_signal_tube = tube
+		_signal_emplacement = emplacement
 		_signal_type = type)
 
 
@@ -134,7 +134,7 @@ func _physics_process(_delta: float) -> void:
 		_check(_objet != null and _objet.capturable == false,
 			"l'objet de la cabine est intrapable")
 		for i in range(3):
-			_positions_tuyaux.append(_tuyau(i).position)
+			_positions_receptacles.append(_receptacle(i).position)
 		var vide := _trouver_objet(inst_vide)
 		if vide != null:
 			vide.queue_free()
@@ -160,23 +160,23 @@ func _physics_process(_delta: float) -> void:
 		_check(sorcier.cabin_lock, "le sorcier est verrouillé (cabin_lock)")
 		_check(porte.z_index == Cabin.Z_PORTE_DEVANT,
 			"la porte passe devant le sorcier enfermé")
-		_check(sorcier.get_node("PipeManager").visible,
+		_check(sorcier.get_node("SacManager").visible,
 			"le sac est encore visible pendant la fermeture")
 		var au_repos := true
 		for i in range(3):
-			if absf(_tuyau(i).position.y - _positions_tuyaux[i].y) > 0.5:
+			if absf(_receptacle(i).position.y - _positions_receptacles[i].y) > 0.5:
 				au_repos = false
-		_check(au_repos, "les tuyaux restent en place tant que la porte n'est pas fermée")
+		_check(au_repos, "les receptacles restent en place tant que la porte n'est pas fermée")
 		# Appui AVANT la fermeture : ne doit rien déclencher.
 		inst.appui_bouton(0, true)
 		_check(not (inst.get_node("BoutonsLumiere/BoutonLumiere_fossil/Icone") as AnimatedSprite2D).visible,
 			"le panneau n'apparaît pas tant que la porte n'est pas fermée")
 
-	# --- La porte se ferme : les tuyaux sortent, le panneau apparaît ---
-	# Les tuyaux ne bougent qu'après la fermeture complète (animation_finished) :
+	# --- La porte se ferme : les réceptacles sortent, le panneau apparaît ---
+	# Les réceptacles ne bougent qu'après la fermeture complète (animation_finished) :
 	# leur premier déplacement signale que le choix est ouvert.
 	if not _pressed and inst.etat == Cabin.Etat.OCCUPIED \
-			and _tuyau(0).position.y < _positions_tuyaux[0].y - 0.5:
+			and _receptacle(0).position.y < _positions_receptacles[0].y - 0.5:
 		_pressed = true
 		_press_step = step
 		_check((inst.get_node("BoutonsLumiere/BoutonLumiere_fossil/Icone") as AnimatedSprite2D).visible,
@@ -192,27 +192,27 @@ func _physics_process(_delta: float) -> void:
 				"la lumière s'allume immédiatement (pas de frame morte)")
 
 	if _pressed and not _ordre_verifie:
-		var y0 := _tuyau(0).position.y
-		var y1 := _tuyau(1).position.y
-		var y2 := _tuyau(2).position.y
+		var y0 := _receptacle(0).position.y
+		var y1 := _receptacle(1).position.y
+		var y2 := _receptacle(2).position.y
 		# Fenêtre : le dernier a démarré, le premier n'a pas fini.
-		if y2 < _positions_tuyaux[2].y - 1.0 \
-				and y0 > _positions_tuyaux[0].y - Cabin.SORTIE_TUYAUX + 1.0:
+		if y2 < _positions_receptacles[2].y - 1.0 \
+				and y0 > _positions_receptacles[0].y - Cabin.SORTIE_RECEPTACLES + 1.0:
 			_check(y0 < y1 and y1 < y2,
-				"les tuyaux sortent de gauche à droite (léger décalage)")
+				"les receptacles sortent de gauche à droite (léger décalage)")
 			_ordre_verifie = true
 
-	# --- Confirmation : explosion, tuyaux montés, sac caché ---
+	# --- Confirmation : explosion, réceptacles montés, sac caché ---
 	if not _confirme_verifie and inst.etat == Cabin.Etat.CONFIRMING:
 		_confirme_verifie = true
 		_check(explosion.visible, "explosion lancée à la confirmation")
 		var arrives := true
 		for i in range(3):
-			if absf(_tuyau(i).position.y
-					- (_positions_tuyaux[i].y - Cabin.SORTIE_TUYAUX)) > 0.5:
+			if absf(_receptacle(i).position.y
+					- (_positions_receptacles[i].y - Cabin.SORTIE_RECEPTACLES)) > 0.5:
 				arrives = false
-		_check(arrives, "les 3 tuyaux sont montés de %d px" % int(Cabin.SORTIE_TUYAUX))
-		_check(not sorcier.get_node("PipeManager").visible,
+		_check(arrives, "les 3 receptacles sont montés de %d px" % int(Cabin.SORTIE_RECEPTACLES))
+		_check(not sorcier.get_node("SacManager").visible,
 			"le sac a disparu à l'avant-dernière frame de fermeture")
 
 	# --- L'objet disparaît à la frame 3 de l'explosion ---
@@ -223,27 +223,27 @@ func _physics_process(_delta: float) -> void:
 		_check(_objet == null or not _objet.visible,
 			"l'objet disparaît pendant l'explosion")
 
-	# --- Les tuyaux se replient AVANT l'ouverture de la porte ---
+	# --- Les réceptacles se replient AVANT l'ouverture de la porte ---
 	if not _retract_verifie and inst.etat == Cabin.Etat.RETRACTING:
 		_retract_verifie = true
 		_check(porte.frame == 11,
-			"la porte reste fermée pendant que les tuyaux se replient")
-		_check(not sorcier.get_node("PipeManager").visible,
+			"la porte reste fermée pendant que les receptacles se replient")
+		_check(not sorcier.get_node("SacManager").visible,
 			"le sac reste caché pendant le repli")
 
 	# --- Fin du rituel : set_attack réel, signal, icônes ---
 	if not _done_verifie and inst.etat == Cabin.Etat.DONE:
 		_done_verifie = true
 		_check(_signal_recu, "signal sort_installe émis")
-		_check(_signal_tube == 0, "sort installé dans le tube 0")
+		_check(_signal_emplacement == 0, "sort installé dans l'emplacement 0")
 		_check(_signal_type == GlobalEnum.AttackType.L2, "nouveau sort = L2")
 		_check(sorcier.spells[0].get("attack_type", -1) == GlobalEnum.AttackType.L2,
 			"set_attack RÉEL appliqué au sorcier")
 		_check(not sorcier.cabin_lock, "le sorcier est déverrouillé")
-		_check(sorcier.get_node("PipeManager").visible,
+		_check(sorcier.get_node("SacManager").visible,
 			"le sac réapparaît à l'ouverture de la porte")
-		_check(inst.get_node("Pipe Fossil/Icone").animation == "Icone_AtkL2",
-			"l'icône du tuyau soulevé a été remplacée (frame 86)")
+		_check(inst.get_node("Receptacle Fossil/Icone").animation == "Icone_AtkL2",
+			"l'icône du receptacle soulevé a été remplacée (frame 86)")
 		_check(not inst.get_node("Icones/IconeReceptacle").visible,
 			"le réceptacle et son icône ont disparu (frame 30)")
 		var lueurs_eteintes := true
@@ -251,7 +251,7 @@ func _physics_process(_delta: float) -> void:
 				"BoutonsLumiere/BoutonLumiere_tainted"]:
 			if (inst.get_node(n) as AnimatedSprite2D).visible:
 				lueurs_eteintes = false
-		_check(lueurs_eteintes, "les lumières ont disparu à la mise en tube (frame 63)")
+		_check(lueurs_eteintes, "les lumières ont disparu à la mise en emplacement (frame 63)")
 		var icone_panneau := inst.get_node("BoutonsLumiere/BoutonLumiere_fossil/Icone") as AnimatedSprite2D
 		_check(not icone_panneau.visible or icone_panneau.modulate.a < 1.0,
 			"les icônes du panneau disparaissent en fondu à la réouverture")

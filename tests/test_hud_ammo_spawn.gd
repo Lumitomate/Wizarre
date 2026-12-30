@@ -27,10 +27,10 @@ func _check(condition: bool, label: String) -> void:
 		print("ÉCHEC: ", label)
 
 
-func _compter_munitions(hud: PlayerInfo, tube: int = -1) -> int:
+func _compter_munitions(hud: PlayerInfo, emplacement: int = -1) -> int:
 	var total := 0
 	for enfant in hud._monde_physique.get_children():
-		if enfant is RigidBody2D and (tube < 0 or enfant.get_meta("tube", -1) == tube):
+		if enfant is RigidBody2D and (emplacement < 0 or enfant.get_meta("emplacement", -1) == emplacement):
 			total += 1
 	return total
 
@@ -56,18 +56,18 @@ func _murs_cavite(poly: CollisionPolygon2D, lacher_x: float, fond: float) -> Vec
 	return Vector2(gauche, droite)
 
 
-## Toutes les munitions du tube sont-elles DANS la cavité — hors de la
+## Toutes les munitions de l'emplacement sont-elles DANS la cavité — hors de la
 ## matière du polygone, à hauteur de pile légitime, entre les parois ?
-func _toutes_dans_cavite(hud: PlayerInfo, tube: int) -> bool:
-	var poly := _polygone(hud.get_node(["HudFosil", "HudPure", "HudTainted"][tube]))
-	if poly == null or not hud._fonds_cavite.has(tube):
+func _toutes_dans_cavite(hud: PlayerInfo, emplacement: int) -> bool:
+	var poly := _polygone(hud.get_node(["HudFosil", "HudPure", "HudTainted"][emplacement]))
+	if poly == null or not hud._fonds_cavite.has(emplacement):
 		return true
-	var fond: float = hud._fonds_cavite[tube]
-	var lacher_x: float = hud._containers[tube].position.x - poly.position.x
+	var fond: float = hud._fonds_cavite[emplacement]
+	var lacher_x: float = hud._containers[emplacement].position.x - poly.position.x
 	var murs := _murs_cavite(poly, lacher_x, fond)
 	var rayon: float = 6.5 / poly.global_transform.get_scale().x
 	for enfant in hud._monde_physique.get_children():
-		if enfant is RigidBody2D and enfant.get_meta("tube", -1) == tube:
+		if enfant is RigidBody2D and enfant.get_meta("emplacement", -1) == emplacement:
 			if not enfant.freeze:
 				continue  # encore en stabilisation : hors de portée du check
 			var c: Vector2 = poly.global_transform.affine_inverse() * enfant.global_position
@@ -89,66 +89,66 @@ func _polygone(gemme: Node2D) -> CollisionPolygon2D:
 	return null
 
 
-## Toutes les munitions du tube sont-elles gelées (stabilisation finie) ?
-func _toutes_gelees(hud: PlayerInfo, tube: int) -> bool:
+## Toutes les munitions de l'emplacement sont-elles gelées (stabilisation finie) ?
+func _toutes_gelees(hud: PlayerInfo, emplacement: int) -> bool:
 	for enfant in hud._monde_physique.get_children():
-		if enfant is RigidBody2D and enfant.get_meta("tube", -1) == tube:
+		if enfant is RigidBody2D and enfant.get_meta("emplacement", -1) == emplacement:
 			if not enfant.freeze:
 				return false
 	return true
 
 
-## Attend (polling) que TOUTES les munitions du tube soient gelées, dans
+## Attend (polling) que TOUTES les munitions de l'emplacement soient gelées, dans
 ## la cavité et posées — l'invariant « ça finit par se poser ». Retourne
 ## false si le délai max est dépassé sans stabilisation complète.
-func _attendre_pose(hud: PlayerInfo, tube: int, delai_max: float) -> bool:
+func _attendre_pose(hud: PlayerInfo, emplacement: int, delai_max: float) -> bool:
 	var ecoule := 0.0
 	while ecoule < delai_max:
-		if _toutes_gelees(hud, tube) and _toutes_dans_cavite(hud, tube) \
-				and _toutes_posees(hud, tube):
+		if _toutes_gelees(hud, emplacement) and _toutes_dans_cavite(hud, emplacement) \
+				and _toutes_posees(hud, emplacement):
 			return true
 		await get_tree().create_timer(0.5).timeout
 		ecoule += 0.5
 	return false
 
 
-## Attend (polling) que TOUTES les munitions du tube soient gelées.
-func _attendre_gelees(hud: PlayerInfo, tube: int, delai_max: float) -> bool:
+## Attend (polling) que TOUTES les munitions de l'emplacement soient gelées.
+func _attendre_gelees(hud: PlayerInfo, emplacement: int, delai_max: float) -> bool:
 	var ecoule := 0.0
 	while ecoule < delai_max:
-		if _toutes_gelees(hud, tube):
+		if _toutes_gelees(hud, emplacement):
 			return true
 		await get_tree().create_timer(0.5).timeout
 		ecoule += 0.5
 	return false
 
 
-## Attend (polling) que le tube compte `n` corps, tous gelés et DANS la
+## Attend (polling) que l'emplacement compte `n` corps, tous gelés et DANS la
 ## cavité — l'état attendu, à durée variable selon la charge (règle 5 :
 ## jamais un timer fixe avant un assert d'état de stabilisation).
-func _attendre_etat(hud: PlayerInfo, tube: int, n: int, delai_max: float) -> bool:
+func _attendre_etat(hud: PlayerInfo, emplacement: int, n: int, delai_max: float) -> bool:
 	var ecoule := 0.0
 	while ecoule < delai_max:
-		if _compter_munitions(hud, tube) == n \
-				and _toutes_gelees(hud, tube) and _toutes_dans_cavite(hud, tube):
+		if _compter_munitions(hud, emplacement) == n \
+				and _toutes_gelees(hud, emplacement) and _toutes_dans_cavite(hud, emplacement):
 			return true
 		await get_tree().create_timer(0.5).timeout
 		ecoule += 0.5
 	return false
 
 
-## Toutes les munitions gelées du tube sont-elles POSÉES — au fond, ou
+## Toutes les munitions gelées de l'emplacement sont-elles POSÉES — au fond, ou
 ## soutenues par une voisine plus basse (contact à ~2 rayons) ? Détecte
 ## les munitions gelées en l'air après la disparition de leur support.
-func _toutes_posees(hud: PlayerInfo, tube: int) -> bool:
-	var poly := _polygone(hud.get_node(["HudFosil", "HudPure", "HudTainted"][tube]))
-	if poly == null or not hud._fonds_cavite.has(tube):
+func _toutes_posees(hud: PlayerInfo, emplacement: int) -> bool:
+	var poly := _polygone(hud.get_node(["HudFosil", "HudPure", "HudTainted"][emplacement]))
+	if poly == null or not hud._fonds_cavite.has(emplacement):
 		return true
-	var fond: float = hud._fonds_cavite[tube]
+	var fond: float = hud._fonds_cavite[emplacement]
 	var rayon: float = 6.5 / poly.global_transform.get_scale().x
 	var corps: Array = []
 	for enfant in hud._monde_physique.get_children():
-		if enfant is RigidBody2D and enfant.get_meta("tube", -1) == tube:
+		if enfant is RigidBody2D and enfant.get_meta("emplacement", -1) == emplacement:
 			if not enfant.freeze:
 				continue  # encore en stabilisation : hors de portée du check
 			corps.append(poly.global_transform.affine_inverse() * enfant.global_position)
@@ -189,11 +189,11 @@ func _ready() -> void:
 		_check(body.global_position.distance_to(point_spawn) < 6.0,
 				"la munition part du point de spawn placé dans l'éditeur")
 
-	# Tube inconnu : ignoré proprement, sans crash ni effet
+	# Emplacement inconnu : ignoré proprement, sans crash ni effet
 	hud.spawn_ammo_body(3, TEST_TEXTURE)
 	await get_tree().physics_frame
 	_check(_compter_munitions(hud) == 1,
-			"un tube inconnu est ignoré sans effet")
+			"un emplacement inconnu est ignoré sans effet")
 
 	# La munition tombée doit rester DANS le réceptacle (pas à travers les
 	# parois) : une fois posée au fond (~40 px sous le point de spawn,
@@ -326,7 +326,7 @@ func _ready() -> void:
 				_check(rebelle.freeze,
 						"la munition récupérée est regelée dans le réceptacle")
 			_check(_toutes_dans_cavite(hud, 0),
-					"après récupération du rebord : tout le tube dans la cavité")
+					"après récupération du rebord : tout l'emplacement dans la cavité")
 
 	# RESTACK APRÈS TIR : la consommation instantanée (munition_consommee)
 	# retire la plus ancienne munition, qui portait peut-être la pile —
@@ -357,7 +357,7 @@ func _ready() -> void:
 
 	# ANTI-ÉVASION (secousse) : le réceptacle ne doit jamais laisser
 	# sortir une munition. On secoue fort : impulsions aléatoires sur les
-	# corps dynamiques du tube Pure pendant la stabilisation — des
+	# corps dynamiques de l'emplacement Pure pendant la stabilisation — des
 	# munitions peuvent sortir de la cavité en vol, mais aucune ne doit
 	# y RESTER : toutes reviennent se poser dans la cavité.
 	hud.ammo_counts[1] = 4
@@ -365,7 +365,7 @@ func _ready() -> void:
 	for i in 6:
 		await get_tree().create_timer(0.35).timeout
 		for enfant in hud._monde_physique.get_children():
-			if enfant is RigidBody2D and enfant.get_meta("tube", -1) == 1 \
+			if enfant is RigidBody2D and enfant.get_meta("emplacement", -1) == 1 \
 					and not enfant.freeze:
 				enfant.apply_impulse(Vector2(
 						randf_range(-160.0, 160.0), randf_range(-420.0, -140.0)))
@@ -377,7 +377,7 @@ func _ready() -> void:
 	_check(stables_secousse,
 			"secousse : stabilisation complète atteinte dans le délai (15 s)")
 	_check(_compter_munitions(hud, 1) == 4,
-			"secousse : 4 munitions toujours comptées dans le tube (%d)"
+			"secousse : 4 munitions toujours comptées dans l'emplacement (%d)"
 			% _compter_munitions(hud, 1))
 	_check(_toutes_dans_cavite(hud, 1),
 			"secousse : aucune munition ne reste hors de la cavité")
@@ -395,7 +395,7 @@ func _ready() -> void:
 	var vers_monde_t2: Transform2D = monde_t2.global_transform.affine_inverse()
 	var index := 0
 	for enfant in monde_t2.get_children():
-		if enfant is RigidBody2D and enfant.get_meta("tube", -1) == 2:
+		if enfant is RigidBody2D and enfant.get_meta("emplacement", -1) == 2:
 			var cible_poly := Vector2(20.5, -22.0)  # rebord droit
 			if index == 1:
 				cible_poly = Vector2(0.0, 40.0)  # sous le réceptacle

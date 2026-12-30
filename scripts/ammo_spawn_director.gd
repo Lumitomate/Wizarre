@@ -7,7 +7,7 @@ class_name AmmoSpawnDirector extends Node2D
 ##
 ## Le directeur décide aussi QUOI tirer (grillé : tirage pondéré par le
 ## manque) : à chaque cycle, il calcule les 3 poids — un type dont les
-## tubes de l'équipe sont vides sort plus souvent — et les passe aux
+## emplacements de l'équipe sont vides sort plus souvent — et les passe aux
 ## spawners qu'il ordonne de tirer. Tous les spawners d'un même cycle
 ## utilisent exactement les mêmes poids. Sans sorcier actif (homepage,
 ## tests headless) : poids uniformes 1/1/1.
@@ -18,13 +18,13 @@ class_name AmmoSpawnDirector extends Node2D
 @export var cycle_duration: float = 5.0
 
 @export_group("Biais de manque")
-## Poids de tirage d'un type de munition dont les tubes sont VIDES chez
+## Poids de tirage d'un type de munition dont les emplacements sont VIDES chez
 ## les sorciers (grillé : les munitions dont l'équipe manque sortent plus
 ## souvent). Interpolé linéairement avec le taux de remplissage moyen.
-@export var poids_tube_vide: float = 5.0
-## Poids d'un type dont les tubes sont PLEINS chez les sorciers — jamais
+@export var poids_emplacement_vide: float = 5.0
+## Poids d'un type dont les emplacements sont PLEINS chez les sorciers — jamais
 ## zéro : un type plein garde toujours une petite chance de sortir.
-@export var poids_tube_plein: float = 1.0
+@export var poids_emplacement_plein: float = 1.0
 
 # Progression par vague : la durée du cycle est multipliée par ce facteur
 # à chaque nouvelle vague (> 1 = ralentissement très léger)
@@ -93,7 +93,7 @@ func _is_on_screen(spawner: Node2D) -> bool:
 ## Poids du tirage des types pour ce cycle (grillé : tirage pondéré par
 ## le manque). Pour chaque type : taux de remplissage moyen = moyenne sur
 ## les sorciers actifs de energy_counts[type] / MAX_ENERGY ; poids = lerp
-## (poids_tube_plein, poids_tube_vide, 1 - taux) — 0/4 → poids max,
+## (poids_emplacement_plein, poids_emplacement_vide, 1 - taux) — 0/4 → poids max,
 ## 2/4 → milieu, 4/4 → poids min (jamais zéro). Sans sorcier actif
 ## (homepage, tests headless) : poids uniformes 1/1/1.
 func _poids_du_cycle() -> Array[float]:
@@ -106,7 +106,7 @@ func _poids_du_cycle() -> Array[float]:
 		for sorcier in sorciers:
 			taux += float(sorcier.energy_counts[type]) / float(sorcier.MAX_ENERGY)
 		taux /= float(sorciers.size())
-		poids.append(lerpf(poids_tube_plein, poids_tube_vide, 1.0 - taux))
+		poids.append(lerpf(poids_emplacement_plein, poids_emplacement_vide, 1.0 - taux))
 	return poids
 
 

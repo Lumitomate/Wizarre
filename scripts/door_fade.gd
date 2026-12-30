@@ -71,8 +71,8 @@ func prepare_arrival_cinematic() -> void:
 	sorcier.frozen = true
 	sorcier.get_node("AnimatedSprite2D").play("idle")
 	# Sac invisible tant que la cinématique ne l'a pas révélé
-	if sorcier.has_node("PipeManager"):
-		sorcier.get_node("PipeManager").modulate.a = 0.0
+	if sorcier.has_node("SacManager"):
+		sorcier.get_node("SacManager").modulate.a = 0.0
 	# Fantôme pendant l'attente et le fade : les sorciers attendent tous au
 	# même point (le centre de la porte), sans se bloquer mutuellement
 	_collision_layer_origin = sorcier.collision_layer
@@ -93,8 +93,8 @@ func apply_arrival_fade_0() -> void:
 func reveal_arrival() -> void:
 	sorcier.collision_layer = _collision_layer_origin
 	sorcier.dash_shader_material.set_shader_parameter("arrival_fade", 1.0)
-	if sorcier.has_node("PipeManager"):
-		sorcier.get_node("PipeManager").modulate.a = 1.0
+	if sorcier.has_node("SacManager"):
+		sorcier.get_node("SacManager").modulate.a = 1.0
 
 
 ## Sortie de porte (cinématique d'arrivée), appelée par la porte au tour du
@@ -117,17 +117,17 @@ func start_door_exit(target: Vector2, dernier: bool) -> void:
 	# sprite de porte peut être enfoncé sous le sol selon les décors)
 	_door_exit_snap_to_ground()
 	# Sac invisible au départ : son fade démarre à la MOITIÉ du fade du corps
-	if sorcier.has_node("PipeManager"):
-		sorcier.get_node("PipeManager").modulate.a = 0.0
+	if sorcier.has_node("SacManager"):
+		sorcier.get_node("SacManager").modulate.a = 0.0
 	# Fade bas → haut en DOOR_EXIT_FADE_DURATION (tween sur le paramètre shader)
 	var tween := create_tween()
 	tween.tween_method(_set_arrival_fade, 0.0, 1.0, DOOR_EXIT_FADE_DURATION)
 	tween.tween_callback(_on_door_exit_fade_done)
 	# Sac : fade 0 → 1 sur la 2e moitié du fade du corps (démarre à 50 %)
-	if sorcier.has_node("PipeManager"):
+	if sorcier.has_node("SacManager"):
 		var tween_sac := create_tween()
 		tween_sac.tween_interval(DOOR_EXIT_FADE_DURATION * 0.5)
-		tween_sac.tween_property(sorcier.get_node("PipeManager"), "modulate:a", 1.0, DOOR_EXIT_FADE_DURATION * 0.5)
+		tween_sac.tween_property(sorcier.get_node("SacManager"), "modulate:a", 1.0, DOOR_EXIT_FADE_DURATION * 0.5)
 
 
 func _set_arrival_fade(v: float) -> void:
@@ -140,8 +140,8 @@ func _on_door_exit_fade_done() -> void:
 	_set_arrival_fade(1.0)
 	# Sécurité : le sac est bien entièrement visible (son tween couvre la
 	# 2e moitié du fade du corps, donc il vient de se terminer)
-	if sorcier.has_node("PipeManager"):
-		sorcier.get_node("PipeManager").modulate.a = 1.0
+	if sorcier.has_node("SacManager"):
+		sorcier.get_node("SacManager").modulate.a = 1.0
 	if _door_exit_decalage == 0:
 		# Rang centre (ou porte à un seul sorcier) : pas de décalage, la
 		# sortie est déjà terminée
@@ -240,8 +240,8 @@ func start_exit_fade(on_done: Callable) -> void:
 	_exit_fade_tween = create_tween()
 	_exit_fade_tween.set_parallel(true)
 	_exit_fade_tween.tween_method(_set_arrival_fade, depart, 0.0, EXIT_FADE_DURATION)
-	if sorcier.has_node("PipeManager"):
-		_exit_fade_tween.tween_property(sorcier.get_node("PipeManager"), "modulate:a", 0.0, EXIT_FADE_DURATION)
+	if sorcier.has_node("SacManager"):
+		_exit_fade_tween.tween_property(sorcier.get_node("SacManager"), "modulate:a", 0.0, EXIT_FADE_DURATION)
 	_exit_fade_tween.chain().tween_callback(_finish_exit_fade.bind(on_done))
 
 
@@ -262,8 +262,8 @@ func cancel_exit_fade() -> void:
 	var tween := create_tween()
 	tween.set_parallel(true)
 	tween.tween_method(_set_arrival_fade, depart, 1.0, EXIT_FADE_RETURN_DURATION)
-	if sorcier.has_node("PipeManager"):
-		tween.tween_property(sorcier.get_node("PipeManager"), "modulate:a", 1.0, EXIT_FADE_RETURN_DURATION)
+	if sorcier.has_node("SacManager"):
+		tween.tween_property(sorcier.get_node("SacManager"), "modulate:a", 1.0, EXIT_FADE_RETURN_DURATION)
 
 
 ## Fin du fondu : plus rien à annuler, la téléportation est lancée.

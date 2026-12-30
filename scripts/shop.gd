@@ -74,7 +74,7 @@ func _on_cabine_entree(_sorcier: Sorcerer, source: Cabin) -> void:
 		if cabine != source:
 			cabine.sceller()
 	$ShopDoor.fermer()
-	# Pas de désélection des tubes ici : le changement de scène (niveau
+	# Pas de désélection des emplacements ici : le changement de scène (niveau
 	# suivant) recrée des sorciers neufs de toute façon.
 
 

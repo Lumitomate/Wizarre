@@ -14,7 +14,7 @@ extends Node2D
 ##     tourne PENDANT la lumière, calage à la fin de la lumière avec un
 ##     symbole exactement au centre, backspin observable (dépassement
 ##     puis retour) ;
-##  5. Résultat : le triple (couleur / tube / attaque) correspond aux
+##  5. Résultat : le triple (couleur / emplacement / attaque) correspond aux
 ##     symboles centraux des 3 vitrines ;
 ##  6. Livraison : signal livraison_terminee émis une seule fois (sans
 ##     sorcier réel, la livraison se réduit au signal — cf. _livrer).
@@ -251,8 +251,8 @@ func _test_sequence() -> void:
 	var couleur: GlobalEnum.SorcererColor = machine._couleurs_rouleau[
 		posmod(machine._rouleaux[0].symbole_central(), machine._couleurs_rouleau.size())]
 	_check(res["couleur"] == couleur, "résultat : couleur = symbole central du rouleau 1")
-	var tube_attendu: int = machine._rouleaux[1].symbole_central() % 3
-	_check(res["tube"] == tube_attendu, "résultat : tube = symbole central du rouleau 2")
+	var emplacement_attendu: int = machine._rouleaux[1].symbole_central() % 3
+	_check(res["emplacement"] == emplacement_attendu, "résultat : emplacement = symbole central du rouleau 2")
 	var type_attendu: int = machine.TYPES_OBJETS[
 		machine._rouleaux[2].symbole_central() % machine.TYPES_OBJETS.size()]
 	_check(res["type"] == type_attendu, "résultat : attaque = symbole central du rouleau 3")

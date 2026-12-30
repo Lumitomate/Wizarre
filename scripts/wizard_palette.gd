@@ -28,10 +28,10 @@ static func get_palette(color: GlobalEnum.SorcererColor) -> Dictionary:
 	return PALETTES[color]
 
 
-# Couleurs de flash des tubes (sélection en boutique / homepage), par
+# Couleurs de flash des emplacements (sélection en boutique / homepage), par
 # FAMILLE d'attaque : préfixe du type ("F1" → feu, "G2" → glace,
 # "L3" → lumière, "P1" → plante). Teintes vives pensées pour un rendu
-# additif (rayon lumineux) ; tube vide ou type inconnu → blanc.
+# additif (rayon lumineux) ; emplacement vide ou type inconnu → blanc.
 const ATTACK_FAMILY_COLORS := {
 	"F": Color("#ff5544"),  # feu
 	"G": Color("#55b8ff"),  # glace
@@ -40,9 +40,9 @@ const ATTACK_FAMILY_COLORS := {
 }
 
 
-## Couleur de flash d'un tube contenant `attack_type` : la famille est
+## Couleur de flash d'un emplacement contenant `attack_type` : la famille est
 ## déduite du préfixe du nom d'enum (cf. ATTACK_FAMILY_COLORS). Blanc
-## pour tube vide (-1) ou type inconnu.
+## pour emplacement vide (-1) ou type inconnu.
 static func get_attack_family_color(attack_type: int) -> Color:
 	if attack_type < 0 or attack_type >= GlobalEnum.AttackType.size():
 		return Color.WHITE

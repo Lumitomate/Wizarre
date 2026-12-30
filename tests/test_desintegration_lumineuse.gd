@@ -3,7 +3,7 @@ extends Node
 ## Test headless de la désintégration lumineuse (munition ramassée alors
 ## que le réceptacle est plein) : l'effet apparaît avec sa copie et sa
 ## gerbe de motes, les motes MONTENT bien (y décroît), s'éteignent, et le
-## nœud s'auto-supprime. Vérifie aussi tube_est_plein du sorcier.
+## nœud s'auto-supprime. Vérifie aussi emplacement_est_plein du sorcier.
 ## RESULT: PASS / RESULT: FAIL (n).
 
 const HUD_INUTILE := 0  # (garde-fou de lisibilité : rien à précharger ici)
@@ -21,7 +21,7 @@ func _check(condition: bool, label: String) -> void:
 
 
 func _ready() -> void:
-	# --- tube_est_plein (logique du refus) ------------------------------
+	# --- emplacement_est_plein (logique du refus) ------------------------------
 	# Le sorcier pend sous un Node2D : son _ready lit le transform de son
 	# parent (échelle du niveau), absent d'un Node nu.
 	var porteur := Node2D.new()
@@ -30,10 +30,10 @@ func _ready() -> void:
 	porteur.add_child(sorc)
 	sorc.energy_counts[0] = 4
 	sorc.energy_counts[1] = 3
-	_check(sorc.tube_est_plein(0), "tube à 4 → plein")
-	_check(not sorc.tube_est_plein(1), "tube à 3 → pas plein")
-	_check(not sorc.tube_est_plein(2), "tube à 0 → pas plein")
-	_check(not sorc.tube_est_plein(5), "tube inconnu → pas plein (sans crash)")
+	_check(sorc.emplacement_est_plein(0), "emplacement à 4 → plein")
+	_check(not sorc.emplacement_est_plein(1), "emplacement à 3 → pas plein")
+	_check(not sorc.emplacement_est_plein(2), "emplacement à 0 → pas plein")
+	_check(not sorc.emplacement_est_plein(5), "emplacement inconnu → pas plein (sans crash)")
 
 	# --- l'effet lui-même -------------------------------------------------
 	var texture: Texture2D = load("res://assets/sprites/Munitions/Ammo/Ammo_Coal_V2.png")

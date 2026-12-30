@@ -1,13 +1,13 @@
 extends Node
 
 ## Test headless de la synchronisation frames ↔ nombre de munitions du HUD :
-## pour chaque tube (Fossil, Pure, Tainted) et chaque compte de 0 à 4, la
+## pour chaque emplacement (Fossil, Pure, Tainted) et chaque compte de 0 à 4, la
 ## frame affichée doit être égale au compte (frame 0 = réceptacle vide,
 ## frame 4 = plein). Se ferme seul : RESULT: PASS / RESULT: FAIL (n).
 
 const HUD_SCENE := preload("res://scenes/hud/hud_players_info.tscn")
 
-# Ordre des énergies des tubes : Fossil = 0, Pure = 1, Tainted = 2
+# Ordre des énergies des emplacements : Fossil = 0, Pure = 1, Tainted = 2
 const GEM_NODES := ["HudFosil", "HudPure", "HudTainted"]
 
 var _failures: int = 0
@@ -44,12 +44,12 @@ func _ready() -> void:
 	_check(hud.get_node(GEM_NODES[2]).frame == 0, "load_data : Tainted 0 munition → frame 0 (vide)")
 
 	# Mise à jour via le signal (chemin réel : ramassage / consommation)
-	for tube in range(3):
+	for emplacement in range(3):
 		for count in range(5):
-			hud._on_ammo_changed(tube, count)
-			var gem: AnimatedSprite2D = hud.get_node(GEM_NODES[tube])
+			hud._on_ammo_changed(emplacement, count)
+			var gem: AnimatedSprite2D = hud.get_node(GEM_NODES[emplacement])
 			_check(gem.frame == count,
-					"tube %d, %d munition(s) → frame %d" % [tube, count, gem.frame])
+					"emplacement %d, %d munition(s) → frame %d" % [emplacement, count, gem.frame])
 
 	# Clamping : au-delà de 4, la frame reste à 4
 	hud._on_ammo_changed(1, 9)

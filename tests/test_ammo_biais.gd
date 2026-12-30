@@ -3,8 +3,8 @@ extends Node2D
 ## Test du tirage pondéré par le manque (à lancer avec
 ## tests/test_ammo_biais.tscn). Vérifie :
 ##  1. Sans sorcier actif → poids uniformes 1/1/1 (repli homepage/tests) ;
-##  2. Poids calculés : tube vide → poids_tube_vide, tube plein →
-##     poids_tube_plein, 2/4 → exactement au milieu ;
+##  2. Poids calculés : emplacement vide → poids_emplacement_vide, emplacement plein →
+##     poids_emplacement_plein, 2/4 → exactement au milieu ;
 ##  3. Tous les spawners d'un même cycle reçoivent les MÊMES poids ;
 ##  4. Le spawner fait un tirage pondéré : avec poids [5, 1, 1], le
 ##     Fossil sort ~5 fois plus souvent que les autres types ;
@@ -71,28 +71,28 @@ func _test_poids() -> void:
 	# Sans sorcier : uniforme 1/1/1
 	var p := d._poids_du_cycle()
 	_check(p == ([1.0, 1.0, 1.0] as Array[float]), "sans sorcier : poids uniformes 1/1/1")
-	# 2 sorciers : l'un avec les tubes vides, l'autre avec les tubes pleins
+	# 2 sorciers : l'un avec les emplacements vides, l'autre avec les emplacements pleins
 	# (moyenne des taux = (0 + 1)/2 = 0.5 → poids au milieu = 3)
 	_inserer_sorciers(_sorcier([0, 0, 0]), _sorcier([4, 4, 4]))
 	p = d._poids_du_cycle()
 	_check(p == ([3.0, 3.0, 3.0] as Array[float]),
-		"tubes vides/pleins : moyenne des taux = milieu (3) (%s)" % str(p))
-	# Tous les sorciers ont les tubes vides → poids = poids_tube_vide
+		"emplacements vides/pleins : moyenne des taux = milieu (3) (%s)" % str(p))
+	# Tous les sorciers ont les emplacements vides → poids = poids_emplacement_vide
 	_inserer_sorciers(_sorcier([0, 0, 0]), _sorcier([0, 0, 0]))
 	p = d._poids_du_cycle()
-	_check(p == ([d.poids_tube_vide, d.poids_tube_vide, d.poids_tube_vide] as Array[float]),
-		"tubes tous vides : poids = poids_tube_vide (%s)" % str(p))
-	# Tous les sorciers ont les tubes pleins → poids = poids_tube_plein
+	_check(p == ([d.poids_emplacement_vide, d.poids_emplacement_vide, d.poids_emplacement_vide] as Array[float]),
+		"emplacements tous vides : poids = poids_emplacement_vide (%s)" % str(p))
+	# Tous les sorciers ont les emplacements pleins → poids = poids_emplacement_plein
 	_inserer_sorciers(_sorcier([4, 4, 4]), _sorcier([4, 4, 4]))
 	p = d._poids_du_cycle()
-	_check(p == ([d.poids_tube_plein, d.poids_tube_plein, d.poids_tube_plein] as Array[float]),
-		"tubes tous pleins : poids = poids_tube_plein (%s)" % str(p))
+	_check(p == ([d.poids_emplacement_plein, d.poids_emplacement_plein, d.poids_emplacement_plein] as Array[float]),
+		"emplacements tous pleins : poids = poids_emplacement_plein (%s)" % str(p))
 	# Remplissage moyen 2/4 : poids exactement au milieu
 	_inserer_sorciers(_sorcier([2, 2, 2]), _sorcier([2, 2, 2]))
 	p = d._poids_du_cycle()
 	var milieu := lerpf(1.0, 5.0, 1.0 - 0.5)
 	_check(p == ([milieu, milieu, milieu] as Array[float]),
-		"tubes à 2/4 : poids au milieu (lerp) = %s" % str(p))
+		"emplacements à 2/4 : poids au milieu (lerp) = %s" % str(p))
 	# Manque asymétrique : chaque type reçoit SON poids
 	_inserer_sorciers(_sorcier([0, 4, 2]), _sorcier([0, 4, 2]))
 	p = d._poids_du_cycle()

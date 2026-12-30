@@ -18,7 +18,7 @@ extends Node2D
 ##     mécanisme ne juge pas : il n'offre que la possibilité du pacte,
 ##     et celle de le trahir.
 ##  4. ACHAT : le premier entrant déclenche le rituel complet (cf.
-##     cabin.gd : porte refermée derrière lui, choix d'un tube, bras
+##     cabin.gd : porte refermée derrière lui, choix d'un emplacement, bras
 ##     robot installe le sort, portes rouvrent). La cabine est inerte
 ##     ensuite : un seul achat, jamais deux.
 ##  5. SORTIE : la porte de sortie (ShopDoor) est FERMÉE à l'arrivée et

@@ -32,11 +32,11 @@ func _initialize() -> void:
 	var ok := true
 	for id in [0, 1]:
 		var spells: Dictionary = run.players_info[id]["spells"]
-		for tube in [0, 1, 2]:
-			var got: Dictionary = spells[tube]
-			var want: Dictionary = default_spells[tube]
+		for emplacement in [0, 1, 2]:
+			var got: Dictionary = spells[emplacement]
+			var want: Dictionary = default_spells[emplacement]
 			if got["attack_type"] != want["attack_type"] or got["attack_tier"] != want["attack_tier"]:
-				print("TEST ÉCHOUÉ: joueur %d tube %d : %s au lieu de %s" % [id, tube, got, want])
+				print("TEST ÉCHOUÉ: joueur %d emplacement %d : %s au lieu de %s" % [id, emplacement, got, want])
 				ok = false
 	# Le "default" ne doit pas avoir été altéré
 	if run.players_info["default"]["spells"] != default_spells:

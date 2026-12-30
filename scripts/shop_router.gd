@@ -10,7 +10,7 @@ extends Node
 ## désactive un magasin sans le retirer de la liste.
 ##
 ## Magasins disponibles (GlobalEnum.Location) :
-##  - SHOP                : magasin classique (tubes à échanger, bulles)
+##  - SHOP                : magasin classique (emplacements à échanger, bulles)
 ##  - SHOP_2PLAYERS_REFLEX: épreuve de réflexe (2 joueurs)
 ##  - SHOP_4PLAYERS_REFLEX: épreuve de réflexe (3-4 joueurs, 2
 ##                          dispositifs ; à 3, les épreuves se font l'une
@@ -21,7 +21,7 @@ extends Node
 ##                          décideur, cf. docs/adr/0001-shophands.md)
 ##  - SHOP_GAMBLING       : machine à sous du casino (le timing du joueur
 ##                          désigne qui reçoit quelle attaque dans quel
-##                          tube, cf. gambling_machine.gd)
+##                          emplacement, cf. gambling_machine.gd)
 
 ## RÉGLAGES : s'éditent dans la scène `scenes/outils/shop_router.tscn`
 ## (nœud racine sélectionné, inspecteur). *Paramètres du projet →

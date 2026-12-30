@@ -16,7 +16,7 @@ class_name Protection extends Node
 ## Sorcerer (le module écrit hit_knockback_velocity/timer sur le sorcier,
 ## qui les lit dans sa physique).
 ##
-## Référence au Sorcerer injectée via setup() (cf. PipeManager) — aucun
+## Référence au Sorcerer injectée via setup() (cf. SacManager) — aucun
 ## get_parent() : la dépendance est explicite et testable.
 
 ## Un coup est passé à travers : le Sorcerer décrémente ses vies et gère

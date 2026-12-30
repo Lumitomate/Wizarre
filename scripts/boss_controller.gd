@@ -139,7 +139,7 @@ func _arrivee_des_joueurs() -> void:
 	for controller_id in PlayerManager.active_player_ids():
 		_ajouter_hud_joueur(controller_id)
 	# MODE TEST (WIZARDE_TEST_BOSS=1) : chaque sorcier arrive avec 1
-	# attaque ALÉATOIRE dans chacun de ses 3 tubes (pour affronter le boss
+	# attaque ALÉATOIRE dans chacun de ses 3 emplacements (pour affronter le boss
 	# sans passer par la boutique). Tier II partout pour des attaques déjà
 	# montées. Inactif par défaut : on arrive avec son équipement réel.
 	if OS.get_environment("WIZARDE_TEST_BOSS") != "":
@@ -147,8 +147,8 @@ func _arrivee_des_joueurs() -> void:
 			var sorcier: Sorcerer = PlayerManager.players.get(controller_id)
 			if sorcier == null:
 				continue
-			for tube in 3:
-				sorcier.set_attack(tube, _attaque_aleatoire(), _tier_aleatoire())
+			for emplacement in 3:
+				sorcier.set_attack(emplacement, _attaque_aleatoire(), _tier_aleatoire())
 	_geler_spawners_munitions(true)
 	var porte := get_parent().get_node_or_null("Terrain1PortesEntree") as EntryDoorCinematic
 	if porte != null:
@@ -222,7 +222,7 @@ func go_to_shop() -> void:
 	Global.goto_scene(GlobalEnum.Location.SHOP)
 
 
-## ── Mode test : attaques aléatoires dans les tubes ─────────────────────
+## ── Mode test : attaques aléatoires dans les emplacements ─────────────────────
 const ATTAQUES_DISPONIBLES: Array[GlobalEnum.AttackType] = [
 	GlobalEnum.AttackType.F0, GlobalEnum.AttackType.F1, GlobalEnum.AttackType.F2,
 	GlobalEnum.AttackType.G1, GlobalEnum.AttackType.G2, GlobalEnum.AttackType.G3,

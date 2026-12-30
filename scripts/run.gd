@@ -5,7 +5,7 @@ extends Node
 ## (L'autoload s'appelle « Run » ; l'ancien « GlobalInfo » ne subsiste plus.)
 
 # EnergyType is defined in GlobalEnum
-# Maps directly to tube index: Fossil=0 (tube 1), Pure=1 (tube 2), Tainted=2 (tube 3)
+# Maps directly to emplacement index: Fossil=0 (emplacement 1), Pure=1 (emplacement 2), Tainted=2 (emplacement 3)
 
 # Numéro de vague interne : commence à 0, l'écran affiche ce numéro + 1
 # en chiffres romains (vague I = 0). La redirection vers le boss
@@ -23,16 +23,16 @@ var players_info: Dictionary = {
 		"lives": 3,
 		"energy_counts": [3, 3, 3],  # Fossil, Pure, Tainted
 		"spells": {
-			# Each tube contains one spell; the tube determines the energy type needed
-			0: {  # Tube 1 → Fossil : G1 = IceBall tier I
+			# Each emplacement contains one spell; the emplacement determines the energy type needed
+			0: {  # Emplacement 1 → Fossil : G1 = IceBall tier I
 				"attack_type" : GlobalEnum.AttackType.F1,
 				"attack_tier" : 0
 			},
-			1: {  # Tube 2 → Pure : G3 = IceBlade tier III
+			1: {  # Emplacement 2 → Pure : G3 = IceBlade tier III
 				"attack_type" : GlobalEnum.AttackType.G1,
 				"attack_tier" : 2
 			},
-			2: {  # Tube 3 → Tainted : L1 = LightRay tier I
+			2: {  # Emplacement 3 → Tainted : L1 = LightRay tier I
 				"attack_type" : GlobalEnum.AttackType.L1,
 				"attack_tier" : 0
 			},

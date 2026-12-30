@@ -5,7 +5,7 @@ class_name AttackSpawner
 ## ═══════════════════════════════════════════════════════════════════════
 ##
 ##  FLUX D'UN TIR (de bout en bout) :
-##    1. le Sorcerer décide de tirer (scripts/sorcerer.gd — tube sélectionné)
+##    1. le Sorcerer décide de tirer (scripts/sorcerer.gd — emplacement sélectionné)
 ##    2. il appelle AttackSpawner.spawn_attack(type, tier, position,
 ##       direction, screen_size, level_scale, self)
 ##    3. spawn_attack résout REGISTRE[type] → le script de l'attaque

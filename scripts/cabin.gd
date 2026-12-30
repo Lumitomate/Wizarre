@@ -1,8 +1,8 @@
 class_name Cabin extends Node2D
 
 ## Cabine du magasin (remplace la bulle de verre, cf. CONTEXT.md). Un
-## sorcier s'y enferme, choisit un tube d'attaque, et un bras robotisé
-## installe le power-up de la boutique dans ce tube. Une fois consommée,
+## sorcier s'y enferme, choisit un emplacement d'attaque, et un bras robotisé
+## installe le power-up de la boutique dans cet emplacement. Une fois consommée,
 ## la cabine est inerte.
 ##
 ## Le changement de sort est RÉEL : il est appliqué juste avant la
@@ -17,8 +17,8 @@ class_name Cabin extends Node2D
 ## _process, dans les tests directement (lit_entree = false).
 ##
 ## Garder un bouton d'attaque appuyé (ou le mash, appuis rapprochés)
-## ACCÉLÈRE le rituel — avant ET après la sélection du tube :
-## fermeture de la porte, explosion, bras, tuyaux et réouverture
+## ACCÉLÈRE le rituel — avant ET après la sélection de l'emplacement :
+## fermeture de la porte, explosion, bras, réceptacles et réouverture
 ## (facteur BOOST_RITUEL, lissé pour éviter les à-coups). SEUL le
 ## remplissage de la barre n'est pas accélérable : il avance toujours à
 ## vitesse normale.
@@ -28,7 +28,7 @@ class_name Cabin extends Node2D
 ## murs bloqués, jusqu'à l'appel de ouvrir() — alors les portes s'ouvrent
 ## tout de suite et restent ouvertes jusqu'à ce qu'un sorcier entre.
 
-signal sort_installe(sorcier: Sorcerer, tube_index: int, attack_type: int, attack_tier: int)
+signal sort_installe(sorcier: Sorcerer, emplacement_index: int, attack_type: int, attack_tier: int)
 ## Émis dès qu'un sorcier est enfermé (début du rituel) — pas à la fin
 ## de l'installation : l'hôte (magasin classique) s'en sert pour sceller
 ## les autres cabines AU MOMENT DU CHOIX, l'équivalent cabine de l'ancien
@@ -42,15 +42,15 @@ signal sorcier_sorti(sorcier: Sorcerer)
 
 enum Etat { ACTIVE, OCCUPIED, CONFIRMING, INSTALLING, RETRACTING, DONE, INERT }
 
-## Montée des 3 tuyaux à l'entrée (la propre animation du tuyau ajoute
-## ensuite ses 15 px intégrés quand le tube choisi sort).
-const SORTIE_TUYAUX := 25.0
-## Durée du glissement des tuyaux qui sortent (et qui se replient) à
+## Montée des 3 réceptacles à l'entrée (la propre animation du réceptacle ajoute
+## ensuite ses 15 px intégrés quand l'emplacement choisi sort).
+const SORTIE_RECEPTACLES := 25.0
+## Durée du glissement des réceptacles qui sortent (et qui se replient) à
 ## l'entrée / à la sortie du sorcier.
-const DUREE_SORTIE_TUYAUX := 0.5
-## Très léger décalage entre le départ des tuyaux, de la gauche vers la
+const DUREE_SORTIE_RECEPTACLES := 0.5
+## Très léger décalage entre le départ des réceptacles, de la gauche vers la
 ## droite (Fossil, puis energy, puis tainted).
-const DECALAGE_TUYAUX := 0.08
+const DECALAGE_RECEPTACLES := 0.08
 ## Épaisseur des murs physiques générés autour de l'intérieur (local).
 const EPAISSEUR_MURS := 6.0
 ## Le seuil de détection est le rectangle intérieur réduit de ce facteur :
@@ -82,7 +82,7 @@ const FENETRE_MASH := 0.35
 ## éviter les à-coups quand le boost s'active ou se relâche.
 const VITESSE_BOOST := 8.0
 
-@onready var _pipes: Array[Pipe] = [$"Pipe Fossil", $"Pipe energy", $"Pipe tainted"]
+@onready var _receptacles: Array[Receptacle] = [$"Receptacle Fossil", $"Receptacle energy", $"Receptacle tainted"]
 @onready var _box: AnimatedSprite2D = $AnimatedSprite2D_box
 @onready var _porte: AnimatedSprite2D = $AnimatedSprite2D_porte
 ## Repères de placement (inertes) et zone de détection, séparés des
@@ -128,43 +128,43 @@ var _charge: Array[float] = [0.0, 0.0, 0.0]
 var _vitesse := 1.0
 ## Temps restant (s) de la fenêtre de mash (rafraîchi à chaque appui).
 var _mash := 0.0
-## Confirmation différée : la barre a atteint 1.0 avant que les tuyaux
-## soient en place (possible avec le boost) — on confirme le tube
+## Confirmation différée : la barre a atteint 1.0 avant que les réceptacles
+## soient en place (possible avec le boost) — on confirme l'emplacement
 ## mémorisé dès qu'ils le sont.
 var _confirmation_en_attente := false
-var _tube_en_attente := -1
+var _emplacement_en_attente := -1
 var _duree_charge := 1.0
 ## Nombre de frames VISIBLES de la lumière (on retire la frame 0, vide).
 var _nb_frames_lumiere := 6
 
-var _tube_choisi := -1
+var _emplacement_choisi := -1
 var _type_choisi := -1
 var _tier_choisi := 0
 
 var _z_porte_base := 0
-## La porte a fini de se fermer : les tuyaux sortent, le panneau
-## apparaît, et le choix du tube devient possible.
+## La porte a fini de se fermer : les réceptacles sortent, le panneau
+## apparaît, et le choix de l'emplacement devient possible.
 var _porte_fermee := false
 ## Frame de fermeture de la porte où le sac du sorcier est masqué
 ## (avant-dernière frame) ; il réapparaît à l'ouverture.
 var _frame_sac_cache := 0
 ## Tweens de fondu en cours, par icône (pour tuer un fondu précédent).
 var _tweens_icones: Dictionary = {}
-var _positions_tuyaux: Array[Vector2] = []
-## Tweens de glissement des tuyaux en cours (suivis pour appliquer le
+var _positions_receptacles: Array[Vector2] = []
+## Tweens de glissement des réceptacles en cours (suivis pour appliquer le
 ## boost d'accélération ; nettoyés à chaque (re)lancement).
-var _tweens_tuyaux: Array[Tween] = []
+var _tweens_receptacles: Array[Tween] = []
 var _murs: Array[StaticBody2D] = []
 var _explosion_finie := false
-var _tuyau_sorti := false
+var _receptacle_sorti := false
 var _marque_30 := false
 var _marque_63 := false
 var _marque_86 := false
 
 
 func _ready() -> void:
-	for p in _pipes:
-		_positions_tuyaux.append(p.position)
+	for p in _receptacles:
+		_positions_receptacles.append(p.position)
 	_z_porte_base = _porte.z_index
 	_frame_sac_cache = maxi(
 		_porte.sprite_frames.get_frame_count(_porte.animation) - 2, 0)
@@ -199,9 +199,9 @@ func _process(delta: float) -> void:
 		Etat.OCCUPIED:
 			_lire_entree()
 			_avancer_charge(delta)
-			if _confirmation_en_attente and _tuyaux_en_place():
+			if _confirmation_en_attente and _receptacles_en_place():
 				_confirmation_en_attente = false
-				_confirmer(_tube_en_attente)
+				_confirmer(_emplacement_en_attente)
 			_maj_sac()
 			_actualiser_vitesse(delta)
 		Etat.CONFIRMING, Etat.INSTALLING, Etat.RETRACTING, Etat.DONE:
@@ -260,12 +260,12 @@ func entrer(s: Sorcerer) -> void:
 	sorcier = s
 	sorcier.cabin_lock = true
 	_reinitialiser_vitesse()
-	# Un tube levé à l'entrée (sélection pour attraper un objet) doit être
+	# Un emplacement levé à l'entrée (sélection pour attraper un objet) doit être
 	# rabattu : le sac va être masqué pendant le rituel, et à sa
-	# réapparition aucun tube ne doit rester levé (cf. test
-	# test_tube_leve_sortie_shop). Le sac est caché dès la fermeture de la
+	# réapparition aucun emplacement ne doit rester levé (cf. test
+	# test_emplacement_leve_sortie_shop). Le sac est caché dès la fermeture de la
 	# porte : la refermeture passe inaperçue.
-	sorcier.fermer_tube_selectionne()
+	sorcier.fermer_emplacement_selectionne()
 	etat = Etat.OCCUPIED
 	_porte_fermee = false
 	# La porte passe devant le sorcier tant qu'il est enfermé.
@@ -281,12 +281,12 @@ func entrer(s: Sorcerer) -> void:
 ## PlayerInput et le pousse ici ; les tests l'appellent directement.
 ## Chaque bord montant rafraîchit la fenêtre de mash (boost du rituel),
 ## quel que soit l'état ; la CHARGE elle-même ne s'ouvre qu'une fois la
-## porte fermée (et les tuyaux sortis).
-func appui_bouton(tube: int, enfonce: bool) -> void:
-	if tube < 0 or tube >= 3:
+## porte fermée (et les réceptacles sortis).
+func appui_bouton(emplacement: int, enfonce: bool) -> void:
+	if emplacement < 0 or emplacement >= 3:
 		return
-	var bord_montant := enfonce and not _appuye[tube]
-	_appuye[tube] = enfonce
+	var bord_montant := enfonce and not _appuye[emplacement]
+	_appuye[emplacement] = enfonce
 	if bord_montant:
 		_mash = FENETRE_MASH
 
@@ -375,13 +375,13 @@ func _desactiver_murs() -> void:
 		(corps.get_child(0) as CollisionShape2D).set_deferred("disabled", true)
 
 
-## La porte a fini de se fermer : les tuyaux sortent et le panneau
-## apparaît ; le choix du tube s'ouvre alors.
+## La porte a fini de se fermer : les réceptacles sortent et le panneau
+## apparaît ; le choix de l'emplacement s'ouvre alors.
 func _on_porte_finie() -> void:
 	if etat != Etat.OCCUPIED:
 		return
 	_porte_fermee = true
-	_sortir_tuyaux()
+	_sortir_receptacles()
 	_afficher_icones_panneau()
 
 
@@ -395,38 +395,38 @@ func _ouvrir_portes() -> void:
 	_box.play(&"default")             # 0 → 11
 
 
-# --- Tuyaux, icônes ---
+# --- Réceptacles, icônes ---
 
-func _sortir_tuyaux() -> void:
-	_tweens_tuyaux.clear()
+func _sortir_receptacles() -> void:
+	_tweens_receptacles.clear()
 	for i in range(3):
-		var p := _pipes[i]
+		var p := _receptacles[i]
 		if sorcier != null:
 			p.set_ammo(sorcier.energy_counts[i])
 			p.set_spell(sorcier.spells.get(i, {}))
-		_glisser_tuyau(p, _positions_tuyaux[i] + Vector2(0.0, -SORTIE_TUYAUX),
-			float(i) * DECALAGE_TUYAUX)
+		_glisser_receptacle(p, _positions_receptacles[i] + Vector2(0.0, -SORTIE_RECEPTACLES),
+			float(i) * DECALAGE_RECEPTACLES)
 
 
-## Replie les 3 tuyaux, en parallèle, et renvoie le Tween (pour attendre
+## Replie les 3 réceptacles, en parallèle, et renvoie le Tween (pour attendre
 ## leur rentrée complète avant d'ouvrir la porte).
-func _replier_tuyaux() -> Tween:
+func _replier_receptacles() -> Tween:
 	var t := create_tween()
-	_tweens_tuyaux = [t]
+	_tweens_receptacles = [t]
 	t.set_parallel(true)
 	for i in range(3):
-		_pipes[i].reset_display()
-		t.tween_property(_pipes[i], "position", _positions_tuyaux[i], DUREE_SORTIE_TUYAUX)\
+		_receptacles[i].reset_display()
+		t.tween_property(_receptacles[i], "position", _positions_receptacles[i], DUREE_SORTIE_RECEPTACLES)\
 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	return t
 
 
-## Glisse un tuyau vers `cible` (sortie de 25 px, ou repli), après
+## Glisse un réceptacle vers `cible` (sortie de 25 px, ou repli), après
 ## `delai` secondes (léger décalage gauche → droite à la sortie).
-func _glisser_tuyau(p: Pipe, cible: Vector2, delai: float = 0.0) -> void:
+func _glisser_receptacle(p: Receptacle, cible: Vector2, delai: float = 0.0) -> void:
 	var t := create_tween()
-	_tweens_tuyaux.append(t)
-	t.tween_property(p, "position", cible, DUREE_SORTIE_TUYAUX)\
+	_tweens_receptacles.append(t)
+	t.tween_property(p, "position", cible, DUREE_SORTIE_RECEPTACLES)\
 		.set_delay(delai)\
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
@@ -505,15 +505,15 @@ func _actualiser_vitesse(delta: float) -> void:
 
 
 ## Applique le facteur courant : sprites animés du rituel (porte, ombre,
-## explosion, bras, tuyaux) et tweens de glissement en cours.
+## explosion, bras, réceptacles) et tweens de glissement en cours.
 func _appliquer_vitesse() -> void:
 	_porte.speed_scale = _vitesse
 	_box.speed_scale = _vitesse
 	_explosion.speed_scale = _vitesse
 	_bras.speed_scale = _vitesse
-	for p in _pipes:
+	for p in _receptacles:
 		p.anim_sprite.speed_scale = _vitesse
-	for t in _tweens_tuyaux:
+	for t in _tweens_receptacles:
 		if t.is_valid():
 			t.set_speed_scale(_vitesse)
 
@@ -541,29 +541,29 @@ func _avancer_charge(delta: float) -> void:
 	var pas := delta / maxf(_duree_charge, 0.001)
 	for t in range(3):
 		if _charge[t] >= 1.0:
-			# Barre pleine (confirmation en attente des tuyaux) : on ne la
+			# Barre pleine (confirmation en attente des réceptacles) : on ne la
 			# vide pas, elle reste affichée pleine jusqu'à la confirmation.
 			continue
 		var avant := _charge[t]
 		_charge[t] = clampf(_charge[t] + (pas if _appuye[t] else -pas), 0.0, 1.0)
 		_actualiser_bouton_lumiere(t)
 		if avant < 1.0 and _charge[t] >= 1.0:
-			if _tuyaux_en_place():
+			if _receptacles_en_place():
 				_confirmer(t)
 			else:
-				# La barre a fini avant les tuyaux (possible avec le boost) :
+				# La barre a fini avant les réceptacles (possible avec le boost) :
 				# on confirme dès qu'ils sont en place.
-				_tube_en_attente = t
+				_emplacement_en_attente = t
 				_confirmation_en_attente = true
 			return
 
 
-## Vrai quand les 3 tuyaux ont fini leur glissement de sortie (marge
+## Vrai quand les 3 réceptacles ont fini leur glissement de sortie (marge
 ## d'un demi-pixel).
-func _tuyaux_en_place() -> bool:
+func _receptacles_en_place() -> bool:
 	for i in range(3):
-		if _pipes[i].position.distance_squared_to(
-				_positions_tuyaux[i] + Vector2(0.0, -SORTIE_TUYAUX)) > 0.25:
+		if _receptacles[i].position.distance_squared_to(
+				_positions_receptacles[i] + Vector2(0.0, -SORTIE_RECEPTACLES)) > 0.25:
 			return false
 	return true
 
@@ -572,9 +572,9 @@ func _tuyaux_en_place() -> bool:
 ## la charge commence, on passe à la frame 1 (première vraie frame) et on
 ## progresse sur les frames 1..N ; l'opacité monte sur le début de la
 ## charge pour un allumage progressif, sans saut.
-func _actualiser_bouton_lumiere(tube: int) -> void:
-	var lumiere := _boutons_lumiere[tube]
-	var charge := clampf(_charge[tube], 0.0, 1.0)
+func _actualiser_bouton_lumiere(emplacement: int) -> void:
+	var lumiere := _boutons_lumiere[emplacement]
+	var charge := clampf(_charge[emplacement], 0.0, 1.0)
 	if charge <= 0.0:
 		lumiere.frame = 0
 		lumiere.modulate.a = 1.0
@@ -584,20 +584,20 @@ func _actualiser_bouton_lumiere(tube: int) -> void:
 	lumiere.modulate.a = clampf(charge / FONDU_LUMIERE, 0.0, 1.0)
 
 
-func _confirmer(tube: int) -> void:
+func _confirmer(emplacement: int) -> void:
 	etat = Etat.CONFIRMING
-	_tube_choisi = tube
+	_emplacement_choisi = emplacement
 	_type_choisi = objet.item_attack_type
-	_tier_choisi = _tier_projete(tube, _type_choisi)
-	_boutons_lumiere[tube].frame = _boutons_lumiere[tube].sprite_frames.get_frame_count(
-		_boutons_lumiere[tube].animation) - 1
+	_tier_choisi = _tier_projete(emplacement, _type_choisi)
+	_boutons_lumiere[emplacement].frame = _boutons_lumiere[emplacement].sprite_frames.get_frame_count(
+		_boutons_lumiere[emplacement].animation) - 1
 	_explosion_finie = false
-	_tuyau_sorti = false
+	_receptacle_sorti = false
 	_explosion.frame = 0
 	_explosion.visible = true
 	_explosion.play(&"default")
-	_pipes[tube].tube_sorti.connect(_on_tuyau_sorti, CONNECT_ONE_SHOT)
-	_pipes[tube].play_grow()
+	_receptacles[emplacement].receptacle_sorti.connect(_on_receptacle_sorti, CONNECT_ONE_SHOT)
+	_receptacles[emplacement].play_grow()
 
 
 func _on_explosion_finie() -> void:
@@ -606,13 +606,13 @@ func _on_explosion_finie() -> void:
 	_verifier_fin_confirmation()
 
 
-func _on_tuyau_sorti() -> void:
-	_tuyau_sorti = true
+func _on_receptacle_sorti() -> void:
+	_receptacle_sorti = true
 	_verifier_fin_confirmation()
 
 
 func _verifier_fin_confirmation() -> void:
-	if etat == Etat.CONFIRMING and _explosion_finie and _tuyau_sorti:
+	if etat == Etat.CONFIRMING and _explosion_finie and _receptacle_sorti:
 		_demarrer_installation()
 
 
@@ -626,7 +626,7 @@ func _demarrer_installation() -> void:
 	_icone_receptacle.modulate.a = 1.0
 	_poser_icone(_icone_receptacle, _type_choisi)
 	_bras.frame = 0
-	_bras.play(_anim_bras(_tube_choisi))
+	_bras.play(_anim_bras(_emplacement_choisi))
 
 
 func _surveiller_bras() -> void:
@@ -637,21 +637,21 @@ func _surveiller_bras() -> void:
 		_icone_receptacle.visible = false
 	if f >= 63 and not _marque_63:
 		_marque_63 = true
-		# Cohérence visuelle : l'ancienne icône du tube quitte la scène à
+		# Cohérence visuelle : l'ancienne icône de l'emplacement quitte la scène à
 		# la frame 63 ; la nouvelle n'arrive qu'à la frame 83 (ci-dessous).
-		_pipes[_tube_choisi].set_spell({})
-		# L'ancien sort a quitté le tube : les lumières ont fini leur rôle
+		_receptacles[_emplacement_choisi].set_spell({})
+		# L'ancien sort a quitté l'emplacement : les lumières ont fini leur rôle
 		# (on masque les trois, une lumière secondaire à moitié allumée ne
 		# doit pas rester affichée).
 		for lumiere in _boutons_lumiere:
 			lumiere.visible = false
 	if f >= 86 and not _marque_86:
 		_marque_86 = true
-		_pipes[_tube_choisi].set_spell({
+		_receptacles[_emplacement_choisi].set_spell({
 			"attack_type": _type_choisi,
 			"attack_tier": _tier_choisi,
 		})
-		_poser_icone(_icones_panneau[_tube_choisi], _type_choisi, true)
+		_poser_icone(_icones_panneau[_emplacement_choisi], _type_choisi, true)
 
 
 func _on_bras_finie() -> void:
@@ -659,26 +659,26 @@ func _on_bras_finie() -> void:
 		return
 	etat = Etat.RETRACTING
 	_masquer_icones_panneau()
-	# On attend que les tuyaux soient complètement rentrés avant d'ouvrir
+	# On attend que les réceptacles soient complètement rentrés avant d'ouvrir
 	# la porte (et donc de libérer le sorcier).
-	await _replier_tuyaux().finished
+	await _replier_receptacles().finished
 	etat = Etat.DONE
 	if sorcier != null and is_instance_valid(sorcier):
 		# Le changement RÉEL, juste avant la réouverture des portes.
-		sorcier.set_attack(_tube_choisi, _type_choisi, _tier_choisi)
+		sorcier.set_attack(_emplacement_choisi, _type_choisi, _tier_choisi)
 		sorcier.cabin_lock = false
-		sort_installe.emit(sorcier, _tube_choisi, _type_choisi, _tier_choisi)
+		sort_installe.emit(sorcier, _emplacement_choisi, _type_choisi, _tier_choisi)
 	_ouvrir_portes()
 	# La porte s'ouvre : le sac du sorcier réapparaît.
 	_afficher_sac()
 	_desactiver_murs()
 
 
-## Sac du sorcier enfermé (PipeManager), ou null.
+## Sac du sorcier enfermé (SacManager), ou null.
 func _sac_du_sorcier() -> Node2D:
 	if sorcier == null or not is_instance_valid(sorcier):
 		return null
-	return sorcier.get_node_or_null("PipeManager") as Node2D
+	return sorcier.get_node_or_null("SacManager") as Node2D
 
 
 ## Masque le sac dès que la fermeture de la porte atteint l'avant-
@@ -729,23 +729,23 @@ func _duree_lumiere() -> float:
 	return float(_nb_frames_lumiere) / vitesse
 
 
-func _tier_projete(tube: int, attack_type: int) -> int:
+func _tier_projete(emplacement: int, attack_type: int) -> int:
 	if sorcier == null:
 		return 0
 	var projected: Dictionary = sorcier.spells.duplicate(true)
-	projected[tube] = {"attack_type": attack_type, "attack_tier": 0}
+	projected[emplacement] = {"attack_type": attack_type, "attack_tier": 0}
 	return SpellRules.compute_tier(projected, attack_type)
 
 
-func _anim_bras(tube: int) -> StringName:
-	match tube:
+func _anim_bras(emplacement: int) -> StringName:
+	match emplacement:
 		0: return &"bras_fossil"
 		1: return &"bras_energie"
 		_: return &"bras_tainted"
 
 
-func _action(tube: int) -> PlayerInput.Action:
-	match tube:
+func _action(emplacement: int) -> PlayerInput.Action:
+	match emplacement:
 		0: return PlayerInput.Action.ATK1
 		1: return PlayerInput.Action.ATK2
 		_: return PlayerInput.Action.ATK3

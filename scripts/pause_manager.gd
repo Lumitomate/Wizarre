@@ -6,7 +6,7 @@ extends CanvasLayer
 # - Reprendre : maintenir le bouton de saut (A). La jauge se remplit en
 #   maintien continu et se vide progressivement au relâchement.
 # - En bas de l'écran : les sorciers des joueurs connectés (instances de
-#   la vraie scène, figés : idle + soulèvement des tuyaux uniquement)
+#   la vraie scène, figés : idle + soulèvement des réceptacles uniquement)
 #
 # Le gameplay derrière est réellement en pause (get_tree().paused) ; ce
 # CanvasLayer et les sorciers d'affichage tournent en PROCESS_MODE_ALWAYS.
@@ -150,7 +150,7 @@ func _on_player_reconnected(_controller_id: int) -> void:
 
 
 # Sorciers d'affichage : vraie scène du sorcier (apparence, couleur,
-# données actuelles via load_data), figés (idle + tuyaux uniquement)
+# données actuelles via load_data), figés (idle + réceptacles uniquement)
 func _spawn_dummies() -> void:
 	_clear_dummies()
 	var screen := get_viewport().get_visible_rect().size
@@ -168,7 +168,7 @@ func _spawn_dummies() -> void:
 		dummy.input_device = PlayerManager.get_input_device(id)
 		dummy.frozen = true
 		dummy.can_fire = false
-		dummy.tubes_selectable = true
+		dummy.emplacements_selectable = true
 		# Comme spawn_player : charge les données AVANT add_child, sinon le
 		# sac (enfant, _ready avant le parent) lirait des sorts vides
 		dummy.load_data()

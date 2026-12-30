@@ -2,7 +2,7 @@ extends Node
 ## Test headless du vol d'absorption des objets : au contact, signal
 ## attrapee émis IMMÉDIATEMENT, objet PAS encore libéré (il vole),
 ## rétrécissement en cours, sphère blanche créée ; à l'arrivée
-## (~0,4 s + absorption), le sort est chargé dans le tube et l'objet
+## (~0,4 s + absorption), le sort est chargé dans l'emplacement et l'objet
 ## libéré. Lancé comme scène : godot --headless res://tests/test_vol_objet.tscn
 ##
 ## NB historique : ce test se contentait d'IMPRIMER ses booléens, sans
@@ -51,12 +51,12 @@ func _ready() -> void:
 	objet.global_position = Vector2(300, 300)
 	# CHEVAUCHEMENT RÉEL obligatoire : essayer_attraper() refuse l'objet si
 	# overlaps_body(sorcier) est faux (règle de la relance à l'ouverture
-	# d'un tube). Capsule du sorcier : 40 px de large (rayon 10 × échelle 2) ;
+	# d'un emplacement). Capsule du sorcier : 40 px de large (rayon 10 × échelle 2) ;
 	# disque de l'objet : ~22 px. À 40 px d'écart il n'y avait AUCUN
 	# chevauchement, donc aucune prise — c'est ce qui avait cassé le test.
 	sorcier.global_position = Vector2(320, 300)
-	sorcier.selected_tube = 0
-	# Tubes vidés (load_data les remplit avec les sorts par défaut)
+	sorcier.selected_emplacement = 0
+	# Emplacements vidés (load_data les remplit avec les sorts par défaut)
 	sorcier.spells = {0: {}, 1: {}, 2: {}}
 	objet.attrapee.connect(func(_s: Sorcerer) -> void: attrapee_emise = true)
 
@@ -102,7 +102,7 @@ func _physics_process(_delta: float) -> void:
 		_check(not is_instance_valid(objet) or not objet.is_inside_tree(),
 			"objet libéré après absorption")
 		_check(sorcier.spells[0].get("attack_type", -1) == GlobalEnum.AttackType.P1,
-			"sort chargé à l'arrivée (P1 dans tube 0)")
+			"sort chargé à l'arrivée (P1 dans emplacement 0)")
 		_terminer()
 
 

@@ -88,6 +88,11 @@ const DUREE_FERMETURE := 0.35
 ## frame × 4 frames). Sert à caler la vitesse de la chaîne sur celle du
 ## voyageur. RÉGLABLE DANS L'INSPECTOR.
 @export var pixels_chaine_par_boucle := 4.0
+## Arrêt marqué au-dessus de l'emplacement (s) quand la jauge s'est
+## remplie pendant le glissement : le voyageur se pose, marque un temps
+## d'arrêt, PUIS descend derrière la machine — comme les tuyaux de
+## l'ancienne cabine. RÉGLABLE DANS L'INSPECTOR.
+@export var arret_sur_emplacement := 0.5
 ## Durée de la descente en maintien (s), de la chaîne à l'emplacement —
 ## c'est le signal du joueur : JAMAIS accélérée par le boost. RÉGLABLE
 ## DANS L'INSPECTOR.
@@ -568,14 +573,18 @@ func _transport_termine() -> void:
 		_transport_initial = false
 		_lancer_transport(_marker_survol.position, -1)
 		return
-	# Une jauge s'est remplie pendant le glissement : la descente part
-	# dès l'arrivée au-dessus de l'emplacement attendu.
+	# Une jauge s'est remplie pendant le glissement : le voyageur arrive,
+	# MARQUE UN ARRÊT au-dessus de l'emplacement, puis descend (comme
+	# les tuyaux de l'ancienne cabine).
 	if _confirmation_en_attente \
 			and _emplacement_en_attente == _emplacement_sur_chaine \
 			and _charge[_emplacement_sur_chaine] >= 1.0:
 		_confirmation_en_attente = false
 		_emplacement_en_attente = -1
-		_lancer_descente(_emplacement_sur_chaine)
+		_tween_chore = create_tween()
+		_tween_chore.tween_interval(arret_sur_emplacement)
+		_tween_chore.tween_callback(_lancer_descente.bind(
+			_emplacement_sur_chaine))
 		return
 	# Un bouton tenu : aller au-dessus de son emplacement (la jauge se
 	# remplit pendant le trajet ; la descente partira quand elle sera

@@ -62,17 +62,15 @@ const RECEPTACLE_VISUEL_SCENE := preload(
 ## (24 frames) est redistribuée sur cette durée. RÉGLABLE DANS
 ## L'INSPECTOR.
 @export var duree_retrait := 0.7
-## Centre vertical du réceptacle DESSINÉ dans chaque frame de l'anim de
-## retrait (0..23, en pixels de la texture 17x33) — le réceptacle réel
-## suit ce dessin frame par frame pendant la remontée (il « reste dans
-## le rectangle »). Mesuré sur les PNG.
-const CENTRES_RETRAIT: Array[float] = [
-	20.0, 19.5, 19.0, 18.5, 18.0, 17.0, 16.0, 16.0, 15.0, 14.0,
-	14.5, 14.5, 14.5, 14.5, 14.5, 13.0, 11.5, 10.5, 9.5, 8.5,
-	7.5, 7.5, 7.5, 7.5,
+## La suite VERTICALE du réceptacle réel, par frame (l'offset depuis sa
+## place d'éditeur) : frame 1 = à l'emplacement, frame 8 = DÉJÀ AU
+## NIVEAU DE LA CHAÎNE (validé par l'artiste), frames 9-24 = y reste —
+## l'ancien se fait déposer à plat sur la chaîne.
+const SUITE_VERTICALE_RETRAIT: Array[float] = [
+	0.0, -1.9, -3.7, -5.6, -7.4, -9.3, -11.1, -13.0,
+	-13.0, -13.0, -13.0, -13.0, -13.0, -13.0, -13.0, -13.0,
+	-13.0, -13.0, -13.0, -13.0, -13.0, -13.0, -13.0, -13.0,
 ]
-## Centre vertical de la texture de l'anim (33 px / 2).
-const CENTRE_FRAME_RETRAIT := 16.5
 ## L'emplacement pour lequel l'artiste a calé l'anim de retrait (le
 ## tainted) : les autres se décalent horizontalement par rapport à lui.
 const EMPLACEMENT_RETRAIT_REFERENCE := 2
@@ -776,14 +774,13 @@ func _on_retrait_frame_changed() -> void:
 	var emp := _emplacement_gare
 	if emp < 0:
 		return
-	# Le réceptacle réel SUIT le dessin : il reste dans le rectangle.
-	# RELATIF à la frame 1 (l'alignement initial à l'emplacement) :
-	# indépendant du calage de l'anim posée par l'artiste.
+	# Le réceptacle réel SUIT la suite verticale (frame 1 = l'emplacement,
+	# frame 8 = la chaîne, frames 9-24 = y reste, à plat sur la chaîne).
 	var frame_originale := _retrait.frame
 	if _retrait.animation == &"remontee_2":
 		frame_originale += 8
 	_receptacles[emp].position = _positions_receptacles[emp] + Vector2(0.0,
-		CENTRES_RETRAIT[frame_originale] - CENTRES_RETRAIT[0])
+		SUITE_VERTICALE_RETRAIT[frame_originale])
 	# Frame 8 : PAUSE — le nouveau réceptacle descend prendre sa place
 	# pendant que l'ancien est figé au centre du carré de la frame 8.
 	# STOP explicite (et non pause()) : la lecture ne peut pas atteindre

@@ -197,6 +197,8 @@ var _emplacement_en_attente := -1
 ## porte attend qu'il soit terminé (les réceptacles redescendent
 ## toujours AVANT que la porte ne se rouvre).
 var _repli_en_cours := false
+## Cache de la ligne globale (monde), recalculé à chaque frame.
+var _ligne_globale_cache := 0.0
 ## Les anciens réceptacles garés sur la chaîne après un remplacement
 ## (identités visuelles séparées du réceptacle neuf). Libérés à la
 ## réouverture de la porte.
@@ -280,6 +282,7 @@ func _process(delta: float) -> void:
 		Etat.OCCUPIED:
 			_lire_entree()
 			_avancer_charge(delta)
+			_maj_ligne_encastrement()
 			# L'objet posé disparaît à la frame 3 de l'explosion.
 			if _explosion.visible and objet != null \
 					and is_instance_valid(objet) and objet.visible \
@@ -292,6 +295,7 @@ func _process(delta: float) -> void:
 			# un bouton accélère le reste du rituel.
 			_lire_entree()
 			_actualiser_vitesse(delta)
+			_maj_ligne_encastrement()
 
 
 func ouvrir() -> void:
@@ -835,6 +839,13 @@ func _cible_vitesse() -> float:
 
 ## Fait glisser le facteur courant vers sa cible (montée et descente
 ## progressives pour éviter les à-coups) et l'applique aux animations.
+## Les réceptacles bougent : la ligne locale du shader suit chaque frame.
+func _maj_ligne_encastrement() -> void:
+	for receptacle in _receptacles:
+		_appliquer_ligne(receptacle, _ligne_globale_cache)
+	_appliquer_ligne(_receptacle, _ligne_globale_cache)
+
+
 func _actualiser_vitesse(delta: float) -> void:
 	_mash = maxf(_mash - delta, 0.0)
 	_vitesse = move_toward(_vitesse, _cible_vitesse(), delta * VITESSE_BOOST)
@@ -957,17 +968,22 @@ func _installer(emplacement: int) -> void:
 ## en coordonnées monde, la ligne suit donc la position réelle de la
 ## cabine dans le magasin.
 func _appliquer_ligne_encastrement() -> void:
-	var ligne := to_global(Vector2(0.0, ligne_machine_y)).y
+	var ligne_globale := to_global(Vector2(0.0, ligne_machine_y)).y
+	_ligne_globale_cache = ligne_globale
 	for receptacle in _receptacles:
-		_appliquer_ligne(receptacle, ligne)
-	_appliquer_ligne(_receptacle, ligne)
+		_appliquer_ligne(receptacle, ligne_globale)
+	_appliquer_ligne(_receptacle, ligne_globale)
 
 
-func _appliquer_ligne(receptacle: Node2D, ligne: float) -> void:
+## La ligne en espace LOCAL du réceptacle : (ligne globale - origine du
+## réceptacle). Recalculée chaque frame, ça suit le réceptacle quand il
+## bouge, sans dépendre d'aucun espace de coordonnées du shader.
+func _appliquer_ligne(receptacle: Node2D, ligne_globale: float) -> void:
+	var locale := ligne_globale - receptacle.global_position.y
 	for nom_enfant in ["Cadre", "Icone"]:
 		var sprite := receptacle.get_node_or_null(nom_enfant)
 		if sprite != null and sprite.material != null:
-			sprite.material.set_shader_parameter("ligne_y", ligne)
+			sprite.material.set_shader_parameter("ligne_locale", locale)
 
 
 ## Pose une copie visuelle de l'ancien réceptacle de l'emplacement

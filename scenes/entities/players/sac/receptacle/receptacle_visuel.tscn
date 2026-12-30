@@ -1,4 +1,4 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/receptacle_visuel.gd" id="1_script"]
 [ext_resource type="SpriteFrames" uid="uid://8uk7loemon06" path="res://scenes/entities/players/sac/receptacle/spell_icons.tres" id="2_icons"]

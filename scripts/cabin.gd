@@ -46,7 +46,14 @@ signal sorcier_sorti(sorcier: Sorcerer)
 enum Etat { ACTIVE, OCCUPIED, CONFIRMING, INSTALLING, RETRACTING, DONE, INERT }
 
 const ReceptacleVisuel := preload("res://scripts/receptacle_visuel.gd")
+const RECEPTACLE_VISUEL_SCENE := preload(
+	"res://scenes/entities/players/sac/receptacle/receptacle_visuel.tscn")
 
+## Décalage entre le centre du sprite « retrait » (17x33) et le centre
+## du réceptacle qu'il recouvre : aligne le réceptacle dessiné dans
+## l'anim sur le réceptacle réel de l'emplacement occupé. RÉGLABLE DANS
+## L'INSPECTOR.
+@export var offset_retrait := Vector2(0.0, -3.5)
 ## Montée des réceptacles à l'entrée (comme les tubes de l'ancienne
 ## cabine) : ils apparaissent d'autant plus bas SOUS leur position
 ## d'éditeur et montent vers le haut jusqu'à l'atteindre.
@@ -116,6 +123,7 @@ const VITESSE_BOOST := 8.0
 @onready var _marker_parking: Marker2D = $Marker2D1
 @onready var _marker_survol: Marker2D = $Marker2D2
 @onready var _box: AnimatedSprite2D = $AnimatedSprite2D_box
+@onready var _retrait: AnimatedSprite2D = $AnimatedSprite2D_retrait
 ## Repères de placement (inertes) et zone de détection, séparés des
 ## sprites : la racine est un simple Node2D, aucun repère n'est une zone.
 @onready var _interieur: CollisionShape2D = $Reperes/CollisionShape2D_Interieur
@@ -174,6 +182,10 @@ var _emplacement_en_attente := -1
 ## porte attend qu'il soit terminé (les réceptacles redescendent
 ## toujours AVANT que la porte ne se rouvre).
 var _repli_en_cours := false
+## Les anciens réceptacles garés sur la chaîne après un remplacement
+## (identités visuelles séparées du réceptacle neuf). Libérés à la
+## réouverture de la porte.
+var _gares: Array[Node2D] = []
 
 var _emplacement_choisi := -1
 var _type_choisi := -1
@@ -295,6 +307,7 @@ func sceller() -> void:
 ## Le sorcier entre : la cabine se verrouille autour de lui et démarre le
 ## rituel de choix. Appelée par la détection physique.
 func entrer(s: Sorcerer) -> void:
+	_liberer_gares()
 	if verrouillee or etat != Etat.ACTIVE or s == null:
 		return
 	if objet == null or not is_instance_valid(objet):
@@ -302,6 +315,8 @@ func entrer(s: Sorcerer) -> void:
 	sorcier = s
 	sorcier.cabin_lock = true
 	_reinitialiser_vitesse()
+	# Sécurité : les réceptacles garés du rituel précédent sont libérés.
+	_liberer_gares()
 	# Un emplacement levé à l'entrée (sélection pour attraper un objet) doit être
 	# rabattu : le sac va être masqué pendant le rituel, et à sa
 	# réapparition aucun emplacement ne doit rester levé (cf. test
@@ -583,10 +598,34 @@ func _lancer_descente(emplacement: int) -> void:
 	_tween_chore.tween_property(_receptacle, "position",
 		_receptacles[emplacement].position, duree_descente)
 	_tween_chore.finished.connect(_arrivee, CONNECT_ONE_SHOT)
+	if _receptacles[emplacement].visible:
+		# Variante RÉTRAINT : l'emplacement est occupé. L'anim de
+		# retrait se joue au-dessus du cadre existant — l'ancien
+		# réceptacle se soulève pour laisser passer le neuf DESSOUS,
+		# puis repose sur la chaîne (il sera garé à l'arrivée).
+		_lancer_anim_retrait(emplacement, duree_descente)
+
+
+## Lance l'anim de retrait au-dessus du réceptacle occupé, calée exactement
+## sur `duree` (la durée de descente du voyageur) : l'anim finit quand le
+## voyageur arrive.
+func _lancer_anim_retrait(emplacement: int, duree: float) -> void:
+	_retrait.position = _receptacles[emplacement].position + offset_retrait
+	_retrait.frame = 0
+	var fps: float = _retrait.sprite_frames.get_animation_speed(&"default")
+	var nb: float = _retrait.sprite_frames.get_frame_count(&"default")
+	_retrait.speed_scale = nb / maxf(fps * duree, 0.01)
+	_retrait.visible = true
+	_retrait.play(&"default")
+	# Le neuf passe DERRIÈRE l'ancien qui se soulève.
+	_receptacle.z_index = Z_PORTE_DEVANT
 
 
 func _arrivee() -> void:
 	_tween_chore = null
+	_retrait.visible = false
+	_retrait.stop()
+	_receptacle.z_index = 7
 	# La descente n'est lancée QUE par une jauge pleine (choix validé) :
 	# elle mène toujours à l'installation.
 	if _choregraphie == Choregraphie.DESCENTE and _voyageur_actif:
@@ -859,6 +898,11 @@ func _installer(emplacement: int) -> void:
 		lumiere.frame = 0
 		lumiere.modulate.a = 1.0
 	var receptacle := _receptacles[emplacement]
+	if receptacle.visible:
+		# Remplacement : l'ANCIEN réceptacle est garé sur la chaîne
+		# (doublon visuel indépendant — il restera visible jusqu'à la
+		# réouverture de la porte).
+		_garer_ancien_receptacle(emplacement)
 	# Le voyageur vient de rejoindre le réceptacle d'emplacement à SA
 	# position actuelle : il prend le sort SUR PLACE, sans saut vers la
 	# position montée (sinon il se téléporte au-dessus du rail avant le
@@ -882,6 +926,28 @@ func _installer(emplacement: int) -> void:
 	_ouvrir_cabine()
 	_afficher_sac()
 	_desactiver_murs()
+
+
+## Pose une copie visuelle de l'ancien réceptacle de l'emplacement
+## `emplacement` sur la chaîne, à la verticale de son emplacement. Le
+## nœud d'emplacement, lui, va recevoir le sort neuf.
+func _garer_ancien_receptacle(emplacement: int) -> void:
+	var gare: ReceptacleVisuel = RECEPTACLE_VISUEL_SCENE.instantiate()
+	gare.position = Vector2(_receptacles[emplacement].position.x,
+		_marker_survol.position.y)
+	gare.set_attaque(_receptacles[emplacement].type_attaque)
+	gare.set_munitions(_receptacles[emplacement].munitions)
+	add_child(gare)
+	_gares.append(gare)
+
+
+## Libère les réceptacles garés (fin de leur service : ils restent
+## visibles jusqu'à la réouverture de la porte).
+func _liberer_gares() -> void:
+	for gare in _gares:
+		if is_instance_valid(gare):
+			gare.queue_free()
+	_gares.clear()
 
 
 func _maj_sac() -> void:
@@ -909,6 +975,9 @@ func _on_body_exited(body: Node2D) -> void:
 	if etat == Etat.DONE and body == sorcier:
 		etat = Etat.INERT
 		_reinitialiser_vitesse()
+		# Le sorcier est sorti : les réceptacles garés ont terminé leur
+		# service (ils restent visibles jusqu'à la réouverture).
+		_liberer_gares()
 		# Le sorcier est sorti : la machine retrouve son z_index de base.
 		_porte.z_index = _z_porte_base
 		sorcier_sorti.emit(body as Sorcerer)

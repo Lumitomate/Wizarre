@@ -35,6 +35,7 @@ var _objet_disparu_verifie := false
 var _explosion_vu := false
 var _voyageur_verifie := false
 var _parking_verifie := false
+var _marker1_verifie := false
 var _glisse_lance := false
 var _glisse_verifie := false
 var _y_sur_chaine := 0.0
@@ -231,11 +232,17 @@ func _physics_process(_delta: float) -> void:
 		# Puis il rejoint son parking sur la chaîne (marker 1).
 
 	# --- Glissement le long de la chaîne (chaîne animée) ---
-	var marker_parking: Vector2 = inst.get_node("Marker2D1").position
+	var marker1: Vector2 = inst.get_node("Marker2D1").position
+	var marker2: Vector2 = inst.get_node("Marker2D2").position
+	if not _marker1_verifie and voyageur.visible \
+			and voyageur.position.distance_squared_to(marker1) < 4.0:
+		_marker1_verifie = true
+		_check(true, "le voyageur passe par le marker 1 (l'angle du trajet)")
+
 	if not _parking_verifie and voyageur.visible \
-			and voyageur.position.distance_squared_to(marker_parking) < 1.0:
+			and voyageur.position.distance_squared_to(marker2) < 1.0:
 		_parking_verifie = true
-		_check(true, "le voyageur rejoint son parking (marker 1)")
+		_check(true, "le voyageur se parque au marker 2 après l'angle du marker 1")
 		# Un appui : glissement vers l'emplacement 0.
 		inst.appui_bouton(0, true)
 		_glisse_lance = true

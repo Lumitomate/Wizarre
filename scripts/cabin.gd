@@ -175,6 +175,8 @@ var _choregraphie: Choregraphie = Choregraphie.AUCUNE
 var _tween_chore: Tween = null
 ## L'emplacement au-dessus duquel le voyageur se trouve.
 var _emplacement_sur_chaine := -1
+## Le transport initial (marker 1 → marker 2) est-il en cours ?
+var _transport_initial := false
 ## La position sur la chaîne, mémorisée au départ de la descente (le
 ## relâchement y fait remonter brusquement le voyageur).
 var _position_sur_chaine := Vector2.ZERO
@@ -459,8 +461,14 @@ func _lancer_transport(cible: Vector2, emplacement: int) -> void:
 	else:
 		_chaine.play_backwards(&"default")
 	_choregraphie = Choregraphie.GLISSEMENT
+	# Mouvement EN L : d'abord l'axe vertical (jusqu'à la hauteur de la
+	# cible), puis l'axe horizontal — l'angle droit reste visible quel
+	# que soit le point de départ.
 	_tween_chore = create_tween()
-	_tween_chore.tween_property(_receptacle, "position", cible, duree_glissement)
+	_tween_chore.tween_property(_receptacle, "position:y", cible.y,
+		duree_glissement)
+	_tween_chore.tween_property(_receptacle, "position:x", cible.x,
+		duree_glissement)
 	_tween_chore.finished.connect(_transport_termine, CONNECT_ONE_SHOT)
 
 
@@ -472,6 +480,22 @@ func _transport_termine() -> void:
 	if _choregraphie != Choregraphie.GLISSEMENT:
 		return
 	_choregraphie = Choregraphie.AUCUNE
+	if _transport_initial:
+		# Première jambe faite (marker 1) : deuxième jambe jusqu'au
+		# marker 2, où le voyageur attend les boutons.
+		_transport_initial = false
+		_lancer_transport(_marker_survol.position, -1)
+		return
+	# Un bouton tenu : aller au-dessus de son emplacement. Si le voyageur
+	# y est DÉJÀ, c'est la descente qui démarre (sinon on tournerait en
+	# boucle entre le marker 2 et l'emplacement).
+	for i in range(3):
+		if _appuye[i]:
+			if _emplacement_sur_chaine == i:
+				_lancer_descente(i)
+			else:
+				_lancer_glissement(i)
+			return
 	# Au-dessus d'un emplacement (-1 = au parking) : un bouton déjà tenu
 	# lance la descente.
 	if _emplacement_sur_chaine >= 0 and _appuye[_emplacement_sur_chaine]:
@@ -666,7 +690,10 @@ func _on_explosion_finie() -> void:
 	_receptacle.set_munitions(4)
 	_receptacle.visible = true
 	_voyageur_actif = true
-	# Puis il rejoint son parking sur la chaîne (marker 1).
+	# Puis il rejoint le marker 1 PUIS le marker 2 : le trajet fait un
+	# ANGLE au marker 1 (vertical pour monter sur le rail, horizontal
+	# pour rouler dessus jusqu'au point d'attente).
+	_transport_initial = true
 	_lancer_transport(_marker_parking.position, -1)
 	# Un bouton DÉJÀ tenu à l'apparition lance le glissement tout de suite
 	# (maintien continu : le joueur n'a pas à réappuyer).

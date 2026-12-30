@@ -581,5 +581,5 @@ position = Vector2(15, -26)
 [node name="Marker2D2" type="Marker2D" parent="." unique_id=491014563]
 position = Vector2(1, -26)
 
-[node name="LigneMachine" type="Marker2D" parent="."]
-position = Vector2(0, -5)
+[node name="LigneMachine" type="Marker2D" parent="." unique_id=576713863]
+position = Vector2(0, -6)

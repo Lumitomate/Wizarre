@@ -974,15 +974,14 @@ func _appliquer_ligne_encastrement() -> void:
 	_appliquer_ligne(_receptacle, ligne_globale)
 
 
-## La ligne en espace LOCAL du réceptacle : (ligne globale - origine du
-## réceptacle). Recalculée chaque frame, ça suit le réceptacle quand il
-## bouge, sans dépendre d'aucun espace de coordonnées du shader.
+## La ligne est en coordonnées MONDE, calculées par le shader lui-même
+## (MODEL_MATRIX) : on ne passe que la hauteur du repère LigneMachine.
+## Recalculée chaque frame, ça suit la cabine si elle bouge.
 func _appliquer_ligne(receptacle: Node2D, ligne_globale: float) -> void:
-	var locale := ligne_globale - receptacle.global_position.y
 	for nom_enfant in ["Cadre", "Icone"]:
 		var sprite := receptacle.get_node_or_null(nom_enfant)
 		if sprite != null and sprite.material != null:
-			sprite.material.set_shader_parameter("ligne_locale", locale)
+			sprite.material.set_shader_parameter("ligne_y", ligne_globale)
 
 
 ## Pose une copie visuelle de l'ancien réceptacle de l'emplacement

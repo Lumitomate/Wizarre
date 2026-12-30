@@ -57,7 +57,7 @@ const RECEPTACLE_VISUEL_SCENE := preload(
 ## Pause du NOUVEAU réceptacle à la place montée (s) — au niveau de la
 ## ligne, bien visible — avant de s'enfoncer totalement dans la machine
 ## (pendant la pause frame 8 du retrait). RÉGLABLE DANS L'INSPECTOR.
-@export var pause_sur_emplacement := 0.4
+@export var pause_sur_emplacement := 1.0
 ## Durée de CHAQUE phase de la chorégraphie de retrait (s) : l'anim
 ## (24 frames) est redistribuée sur cette durée. RÉGLABLE DANS
 ## L'INSPECTOR.

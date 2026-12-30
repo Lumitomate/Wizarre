@@ -327,7 +327,7 @@ func ouvrir() -> void:
 ## l'ancien objet est libéré, un NOUVEAU est tiré (type aléatoire) et
 ## l'état repasse à ACTIVE. Utilisée par le mode test retrait du magasin
 ## intro (mode_test_retrait) pour enchaîner les remplacements.
-func rearmer() -> void:
+func rearmer(_sorcier_sorti: Sorcerer = null) -> void:
 	if objet != null and is_instance_valid(objet):
 		objet.queue_free()
 	objet = null

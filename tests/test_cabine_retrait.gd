@@ -123,13 +123,16 @@ func _physics_process(_delta: float) -> void:
 	# son rectangle sont AU-DESSUS de lui ---
 	if not _contact_verifie and not _z_pause_verifie \
 			and inst._phase_retrait == 2 and not retrait.is_playing():
-		# L'icône du NOUVEAU (z racine + 2) doit rester SOUS le cadre de
-		# l'ANCIEN (z racine + 1).
-		if voyageur.visible and voyageur.z_index + 2 \
-				< _receptacle(0).z_index + 1:
+		# Ordre du plus bas au plus haut : cabine < chaîne < réceptacle
+		# nouveau < icône nouveau < réceptacle ancien < icône ancien <
+		# anim de retrait.
+		var chaine := inst.get_node("AnimatedSprite2D_chaine") as AnimatedSprite2D
+		if voyageur.visible and chaine.z_index < voyageur.z_index \
+				and voyageur.z_index + 2 < _receptacle(0).z_index + 1 \
+				and retrait.z_index > _receptacle(0).z_index + 2:
 			_z_pause_verifie = true
 			_check(true,
-				"pendant la pause, l'ancien et son rectangle sont AU-DESSUS du nouveau")
+				"l'ordre de dessin est cabine < chaîne < nouveau < icône nouveau < ancien < icône ancien < retrait")
 
 	# --- Contact : remplacement effectif ---
 	if _signal_recu and not _contact_verifie:

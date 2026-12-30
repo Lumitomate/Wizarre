@@ -692,15 +692,13 @@ func _lancer_retrait(emplacement: int) -> void:
 	_retrait.frame = _retrait.sprite_frames.get_frame_count(&"default") - 1
 	_retrait.visible = true
 	_retrait.play_backwards(&"default")
-	# Le NOUVEAU réceptacle passe DERRIÈRE l'ancien : son icône (z
-	# racine + 2) doit rester SOUS le cadre de l'ancien (z racine + 1).
-	# L'ANCIEN réceptacle est donc remonté (racine 2 : cadre 3, icône 4)
-	# pendant que le voyageur redescend à 0 (cadre 1, icône 2) — les
-	# deux restent devant la machine (0) et derrière l'anim de retrait
-	# (6). Pendant le croisement, c'est l'ancien (dans son rectangle)
-	# qui est au-dessus.
-	_receptacle.z_index = 0
-	_receptacles[emplacement].z_index = 2
+	# Ordre de dessin pendant la chorégraphie, du plus bas au plus haut :
+	# cabine (0) < chaîne (6) < réceptacle NOUVEAU (racine 7 : cadre 8,
+	# icône 9 — son z naturel, devant la chaîne) < réceptacle ANCIEN
+	# (racine 9 : cadre 10, icône 11) < anim de retrait (12, provisoire).
+	_receptacle.z_index = 7
+	_receptacles[emplacement].z_index = 9
+	_retrait.z_index = 12
 
 
 func _on_retrait_anim_finie() -> void:
@@ -715,6 +713,7 @@ func _on_retrait_anim_finie() -> void:
 		# chaîne — il y RESTE, garé, jusqu'à la sortie du sorcier.
 		_retrait.visible = false
 		_retrait.stop()
+		_retrait.z_index = 6
 		_receptacle.z_index = 7
 		_receptacles[_emplacement_gare].z_index = 0
 		_choregraphie = Choregraphie.AUCUNE
@@ -1103,6 +1102,7 @@ func _reinitialiser_emplacement_gare() -> void:
 	receptacle.visible = false
 	receptacle.set_attaque(-1)
 	receptacle.z_index = 0
+	_retrait.z_index = 6
 	_receptacle.z_index = 7
 	_emplacement_gare = -1
 

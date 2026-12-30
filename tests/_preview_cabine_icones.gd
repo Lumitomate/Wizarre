@@ -8,6 +8,8 @@ extends Node2D
 ## (BoutonsLumiere/BoutonLumiere_*/Icone) — position et scale sont
 ## relatives au bouton. Ajuster, puis F6 à nouveau.
 
+const ReceptacleVisuel := preload("res://scripts/receptacle_visuel.gd")
+
 const SORTS := [
 	["F1", "Icone_AtkF1"],
 	["L2", "Icone_AtkL2"],
@@ -34,7 +36,8 @@ func _ready() -> void:
 		icone.animation = SORTS[i][1]
 		icone.visible = true
 		icone.modulate.a = 1.0
-	var receptacle := cabine.get_node("Icones/IconeReceptacle") as AnimatedSprite2D
+	var receptacle := cabine.get_node("Receptacle") as ReceptacleVisuel
+	receptacle.set_attaque(0)  # F0 → icône du feu (Icone_AtkF1)
+	receptacle.set_munitions(4)
 	receptacle.visible = true
-	receptacle.modulate.a = 1.0
 	_label.text = "Aperçu icônes de sorts — F1 / L2 / G3 sur les boutons lumière + réceptacle (échelle jeu ×2)"

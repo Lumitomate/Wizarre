@@ -244,7 +244,7 @@ func _physics_process(_delta: float) -> void:
 			"le sac réapparaît à l'ouverture de la porte")
 		_check(inst.get_node("Receptacle Fossil/Icone").animation == "Icone_AtkL2",
 			"l'icône du receptacle soulevé a été remplacée (frame 86)")
-		_check(not inst.get_node("Icones/IconeReceptacle").visible,
+		_check(not inst.get_node("Receptacle").visible,
 			"le réceptacle et son icône ont disparu (frame 30)")
 		var lueurs_eteintes := true
 		for n in ["BoutonsLumiere/BoutonLumiere_fossil", "BoutonsLumiere/BoutonLumiere_energy",

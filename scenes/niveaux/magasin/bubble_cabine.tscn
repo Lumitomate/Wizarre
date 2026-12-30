@@ -23,7 +23,7 @@
 [ext_resource type="Texture2D" uid="uid://bysqq21i7arns" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Ouverture/BulleV2_Porte_Ouverture/BulleV2_Porte_Ouverture_V2_5.png" id="22_bd8d2"]
 [ext_resource type="Texture2D" uid="uid://b7n4bbm2sj6s5" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Ouverture/BulleV2_Porte_Ouverture/BulleV2_Porte_Ouverture_V2_4.png" id="23_svbdk"]
 [ext_resource type="Texture2D" uid="uid://brj342e860mka" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Ouverture/BulleV2_Porte_Ouverture/BulleV2_Porte_Ouverture_V2_3.png" id="24_xwa60"]
-[ext_resource type="Texture2D" uid="uid://bag5tvejfb345" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Receptacle_1.png" id="25_7eum1"]
+[ext_resource type="PackedScene" path="res://scenes/entities/players/sac/receptacle/receptacle_visuel.tscn" id="426_rvsc"]
 [ext_resource type="Texture2D" uid="uid://b8aa8d25omp4o" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Ouverture/BulleV2_Porte_Ouverture/BulleV2_Porte_Ouverture_V2_2.png" id="25_054s7"]
 [ext_resource type="Texture2D" uid="uid://3ntv6iao1gk1" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Bras/BulleV2_Bras_Energie/BulleV2_Bras_energie_1.png" id="26_7cddn"]
 [ext_resource type="Texture2D" uid="uid://wm2xk3wr8wix" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Ouverture/BulleV2_Porte_Ouverture/BulleV2_Porte_Ouverture_V2_1.png" id="26_v2pnw"]
@@ -1775,10 +1775,8 @@ sprite_frames = SubResource("SpriteFrames_1rv7g")
 frame = 11
 frame_progress = 1.0
 
-[node name="BulleV2Receptacle1" type="Sprite2D" parent="." unique_id=1034276219]
+[node name="Receptacle" parent="." instance=ExtResource("426_rvsc")]
 z_index = 5
-texture_filter = 1
-texture = ExtResource("25_7eum1")
 
 [node name="AnimatedSprite2D_bras" type="AnimatedSprite2D" parent="." unique_id=1243460816]
 z_index = 6
@@ -1845,13 +1843,3 @@ sprite_frames = ExtResource("407_icons")
 animation = &"Icone_AtkG1"
 
 [node name="SpawnerObjet" parent="." unique_id=1088749077 instance=ExtResource("406_spawn")]
-position = Vector2(26, 33)
-
-[node name="Icones" type="Node2D" parent="." unique_id=1993682073]
-
-[node name="IconeReceptacle" type="AnimatedSprite2D" parent="Icones" unique_id=1599722854]
-z_index = 5
-texture_filter = 1
-position = Vector2(15.5, -13.5)
-sprite_frames = ExtResource("407_icons")
-animation = &"Icone_AtkF1"

@@ -26,9 +26,8 @@ autorité sur le nommage ; ce document fait autorité sur la structure).
 | `AnimatedSprite2D_porte` | `AnimatedSprite2D` | Porte (animée, refermée pendant un rituel) |
 | `AnimatedSprite2D_bras` | `AnimatedSprite2D` | Bras robotisé qui installe le power-up |
 | `AnimatedSprite2D_explosion` | `AnimatedSprite2D` | Explosion du rituel |
-| `BulleV2Receptacle1` | `Sprite2D` | Réceptacle où repose le power-up |
-| `BoutonsLumiere/BoutonLumiere_fossil|energy|tainted` | `AnimatedSprite2D` | Boutons de choix de emplacement (chacun avec un enfant `Icone`) |
-| `Icones/IconeReceptacle` | `AnimatedSprite2D` | Icône affichée sur le réceptacle |
+| `Receptacle` | instance de `receptacle_visuel.tscn` | Réceptacle V3 (cadre + icône centrale + 4 pixels d'angle = munitions) où repose le power-up |
+| `BoutonsLumiere/BoutonLumiere_fossil|energy|tainted` | `AnimatedSprite2D` | Boutons de choix de l'emplacement (chacun avec un enfant `Icone`) |
 | `SpawnerObjet` | instance | Spawn de l'objet de la visite |
 
 Les constantes de comportement (durées d'animation des réceptacles, épaisseur

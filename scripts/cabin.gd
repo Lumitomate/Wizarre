@@ -42,6 +42,8 @@ signal sorcier_sorti(sorcier: Sorcerer)
 
 enum Etat { ACTIVE, OCCUPIED, CONFIRMING, INSTALLING, RETRACTING, DONE, INERT }
 
+const ReceptacleVisuel := preload("res://scripts/receptacle_visuel.gd")
+
 ## Montée des 3 réceptacles à l'entrée (la propre animation du réceptacle ajoute
 ## ensuite ses 15 px intégrés quand l'emplacement choisi sort).
 const SORTIE_RECEPTACLES := 25.0
@@ -92,7 +94,9 @@ const VITESSE_BOOST := 8.0
 @onready var _murs_racine: Node2D = $Murs
 @onready var _bras: AnimatedSprite2D = $AnimatedSprite2D_bras
 @onready var _explosion: AnimatedSprite2D = $AnimatedSprite2D_explosion
-@onready var _receptacle: Sprite2D = $BulleV2Receptacle1
+## Vitrine du réceptacle (cadre V3 + icône au centre) — composant visuel
+## pur partagé avec le sac (cf. receptacle_visuel.gd).
+@onready var _receptacle: ReceptacleVisuel = $Receptacle
 @onready var _boutons_lumiere: Array[AnimatedSprite2D] = [
 	$"BoutonsLumiere/BoutonLumiere_fossil",
 	$"BoutonsLumiere/BoutonLumiere_energy",
@@ -103,8 +107,6 @@ const VITESSE_BOOST := 8.0
 	$"BoutonsLumiere/BoutonLumiere_energy/Icone",
 	$"BoutonsLumiere/BoutonLumiere_tainted/Icone",
 ]
-@onready var _icone_receptacle: AnimatedSprite2D = $Icones/IconeReceptacle
-
 ## État courant (observable par les tests et l'hôte).
 var etat: Etat = Etat.ACTIVE
 ## Sorcier enfermé (null sinon).
@@ -184,7 +186,11 @@ func _ready() -> void:
 		_appliquer_fermee()
 	_bras.frame = 0    # bras rangé
 	_explosion.visible = false
-	_icone_receptacle.visible = false
+	# État de repos du réceptacle vitrine : pas encore d'attaque portée →
+	# icône cachée et pixels marron foncé (règle design, ticket #16) ;
+	# il passera « plein » quand l'attaque apparaît après l'explosion.
+	_receptacle.set_attaque(-1)
+	_receptacle.set_munitions(0)
 	_masquer_icones_panneau()
 	child_entered_tree.connect(_on_enfant)
 	_explosion.animation_finished.connect(_on_explosion_finie)
@@ -623,8 +629,11 @@ func _demarrer_installation() -> void:
 	_marque_30 = false
 	_marque_63 = false
 	_marque_86 = false
-	_icone_receptacle.modulate.a = 1.0
-	_poser_icone(_icone_receptacle, _type_choisi)
+	# Le réceptacle arrive PLEIN : l'icône apparaît à son centre et les 4
+	# pixels d'angle passent à l'état plein (règle design, ticket #16).
+	_receptacle.visible = true
+	_receptacle.set_attaque(_type_choisi)
+	_receptacle.set_munitions(4)
 	_bras.frame = 0
 	_bras.play(_anim_bras(_emplacement_choisi))
 
@@ -634,7 +643,6 @@ func _surveiller_bras() -> void:
 	if f >= 30 and not _marque_30:
 		_marque_30 = true
 		_receptacle.visible = false
-		_icone_receptacle.visible = false
 	if f >= 63 and not _marque_63:
 		_marque_63 = true
 		# Cohérence visuelle : l'ancienne icône de l'emplacement quitte la scène à

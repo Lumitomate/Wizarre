@@ -1,6 +1,5 @@
 [gd_scene format=3 uid="uid://myri74emnk1u"]
 
-[ext_resource type="PackedScene" uid="uid://dudn21tws6os" path="res://scenes/entities/players/sac/receptacle/receptacle.tscn" id="1_5g03m"]
 [ext_resource type="Texture2D" uid="uid://y5apip6y173f" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Explosion/BulleV2_Explosion_1.png" id="371_akflb"]
 [ext_resource type="Texture2D" uid="uid://b4pxxrq6tb1e8" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Explosion/BulleV2_Explosion_2.png" id="372_w04wd"]
 [ext_resource type="Texture2D" uid="uid://bcgeqe72moh56" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Explosion/BulleV2_Explosion_3.png" id="373_e5xn7"]
@@ -495,16 +494,14 @@ shape = SubResource("RectangleShape2D_702tw")
 
 [node name="Murs" type="Node2D" parent="." unique_id=444505493]
 
-[node name="Receptacle Fossil" parent="." unique_id=1720044893 instance=ExtResource("1_5g03m")]
-position = Vector2(-36.5, -7)
+[node name="Receptacle Fossil" parent="." unique_id=1720044893 instance=ExtResource("426_rvsc")]
+position = Vector2(-36, -7)
 
-[node name="Receptacle energy" parent="." unique_id=332804625 instance=ExtResource("1_5g03m")]
-position = Vector2(-22.5, -7)
-energy_type = 1
+[node name="Receptacle energy" parent="." unique_id=332804625 instance=ExtResource("426_rvsc")]
+position = Vector2(-22, -7)
 
-[node name="Receptacle tainted" parent="." unique_id=1207492811 instance=ExtResource("1_5g03m")]
-position = Vector2(-8.5, -7)
-energy_type = 2
+[node name="Receptacle tainted" parent="." unique_id=1207492811 instance=ExtResource("426_rvsc")]
+position = Vector2(-8, -7)
 
 [node name="AnimatedSprite2D_box" type="AnimatedSprite2D" parent="." unique_id=704539015]
 texture_filter = 1
@@ -529,10 +526,11 @@ texture_filter = 1
 sprite_frames = SubResource("SpriteFrames_retrait")
 
 [node name="Receptacle" parent="." unique_id=1922054689 instance=ExtResource("426_rvsc")]
-z_index = 5
-position = Vector2(15, -12)
+z_index = 7
+position = Vector2(-22, -28)
 
 [node name="AnimatedSprite2D_explosion" type="AnimatedSprite2D" parent="." unique_id=221593350]
+position = Vector2(-22, -28)
 z_index = 6
 texture_filter = 1
 sprite_frames = SubResource("SpriteFrames_3m2ya")
@@ -591,4 +589,4 @@ sprite_frames = ExtResource("407_icons")
 animation = &"Icone_AtkG1"
 
 [node name="SpawnerObjet" parent="." unique_id=1088749077 instance=ExtResource("406_spawn")]
-position = Vector2(26, 33)
+position = Vector2(-22, -40)

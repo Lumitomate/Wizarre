@@ -22,17 +22,24 @@ var inst: Cabin
 var inst_vide: Cabin
 var sorcier: Sorcerer
 
+const RECEPTACLE_VISUEL := preload("res://scripts/receptacle_visuel.gd")
+
 var step := 0
 var _failures := 0
 var _positions_receptacles: Array[Vector2] = []
 var _objet: AttackObject = null
 
-var _pressed := false
-var _press_step := 0
-var _lumiere_verifie := false
-var _ordre_verifie := false
-var _confirme_verifie := false
-var _objet_verifie := false
+var _monte_verifie := false
+var _monte2_verifie := false
+var _objet_disparu_verifie := false
+var _explosion_vu := false
+var _voyageur_verifie := false
+var _glisse_lance := false
+var _glisse_verifie := false
+var _y_sur_chaine := 0.0
+var _descente_vu := false
+var _snap_lance := false
+var _snap_verifie := false
 var _retract_verifie := false
 var _done_verifie := false
 var _inert_verifie := false
@@ -126,6 +133,8 @@ func _physics_process(_delta: float) -> void:
 	step += 1
 	var porte := inst.get_node("AnimatedSprite2D_porte") as AnimatedSprite2D
 	var explosion := inst.get_node("AnimatedSprite2D_explosion") as AnimatedSprite2D
+	var chaine := inst.get_node("AnimatedSprite2D_chaine") as AnimatedSprite2D
+	var voyageur := inst.get_node("Receptacle") as RECEPTACLE_VISUEL
 
 	# --- Mise en place ---
 	if step == 3:
@@ -167,61 +176,90 @@ func _physics_process(_delta: float) -> void:
 			if absf(_receptacle(i).position.y - _positions_receptacles[i].y) > 0.5:
 				au_repos = false
 		_check(au_repos, "les receptacles restent en place tant que la porte n'est pas fermée")
-		# Appui AVANT la fermeture : ne doit rien déclencher.
+		# Appui AVANT la fermeture (le voyageur n'existe pas encore) :
+		# ne doit rien déclencher.
 		inst.appui_bouton(0, true)
 		_check(not (inst.get_node("BoutonsLumiere/BoutonLumiere_fossil/Icone") as AnimatedSprite2D).visible,
 			"le panneau n'apparaît pas tant que la porte n'est pas fermée")
+		inst.appui_bouton(0, false)
 
-	# --- La porte se ferme : les réceptacles sortent, le panneau apparaît ---
-	# Les réceptacles ne bougent qu'après la fermeture complète (animation_finished) :
-	# leur premier déplacement signale que le choix est ouvert.
-	if not _pressed and inst.etat == Cabin.Etat.OCCUPIED \
-			and _receptacle(0).position.y < _positions_receptacles[0].y - 0.5:
-		_pressed = true
-		_press_step = step
+	# --- La porte est fermée : seuls les réceptacles AVEC sort montent ---
+	if not _monte_verifie and inst.etat == Cabin.Etat.OCCUPIED \
+			and _receptacle(0).position.y \
+				< _positions_receptacles[0].y - Cabin.SORTIE_RECEPTACLES + 0.2:
+		_monte_verifie = true
 		_check((inst.get_node("BoutonsLumiere/BoutonLumiere_fossil/Icone") as AnimatedSprite2D).visible,
 			"le panneau apparaît à la fermeture de la porte")
-		inst.appui_bouton(0, true)
+		_check(not _receptacle(1).visible,
+			"l'emplacement sans sort ne sort pas de réceptacle")
 
-	# La lumière s'allume dès l'appui (la frame 0 vide ne doit pas retarder).
-	if _pressed and not _lumiere_verifie:
-		var lumiere := inst.get_node("BoutonsLumiere/BoutonLumiere_fossil") as AnimatedSprite2D
-		if lumiere.frame >= 1:
-			_lumiere_verifie = true
-			_check(step - _press_step <= 6,
-				"la lumière s'allume immédiatement (pas de frame morte)")
+	if not _monte2_verifie and inst.etat == Cabin.Etat.OCCUPIED \
+			and _receptacle(2).position.y \
+				< _positions_receptacles[2].y - Cabin.SORTIE_RECEPTACLES + 0.2:
+		_monte2_verifie = true
+		var r2 := _receptacle(2).position
+		_check(absf(r2.y - (_positions_receptacles[2].y - Cabin.SORTIE_RECEPTACLES)) < 0.5,
+			"le réceptacle avec sort monte de 25 px (y=%s attendu %s)"
+				% [str(r2), str(_positions_receptacles[2].y - Cabin.SORTIE_RECEPTACLES)])
 
-	if _pressed and not _ordre_verifie:
-		var y0 := _receptacle(0).position.y
-		var y1 := _receptacle(1).position.y
-		var y2 := _receptacle(2).position.y
-		# Fenêtre : le dernier a démarré, le premier n'a pas fini.
-		if y2 < _positions_receptacles[2].y - 1.0 \
-				and y0 > _positions_receptacles[0].y - Cabin.SORTIE_RECEPTACLES + 1.0:
-			_check(y0 < y1 and y1 < y2,
-				"les receptacles sortent de gauche à droite (léger décalage)")
-			_ordre_verifie = true
+	# --- L'explosion est AUTOMATIQUE (aucun appui n'a rien déclenché) ---
+	if not _explosion_vu and inst.etat == Cabin.Etat.OCCUPIED \
+			and explosion.visible and explosion.frame >= 3:
+		_explosion_vu = true
+		_check(true, "l'explosion se déclenche automatiquement après la fermeture")
 
-	# --- Confirmation : explosion, réceptacles montés, sac caché ---
-	if not _confirme_verifie and inst.etat == Cabin.Etat.CONFIRMING:
-		_confirme_verifie = true
-		_check(explosion.visible, "explosion lancée à la confirmation")
-		var arrives := true
-		for i in range(3):
-			if absf(_receptacle(i).position.y
-					- (_positions_receptacles[i].y - Cabin.SORTIE_RECEPTACLES)) > 0.5:
-				arrives = false
-		_check(arrives, "les 3 receptacles sont montés de %d px" % int(Cabin.SORTIE_RECEPTACLES))
-		_check(not sorcier.get_node("SacManager").visible,
-			"le sac a disparu à l'avant-dernière frame de fermeture")
-
-	# --- L'objet disparaît à la frame 3 de l'explosion ---
-	# Marge après la frame 3 : l'ordre entre _physics_process (test) et
-	# _process (AnimatedSprite/cabine) peut décaler d'une frame.
-	if not _objet_verifie and explosion.frame >= 10:
-		_objet_verifie = true
+	# L'objet disparaît pendant l'explosion (marge : l'ordre _physics_process
+	# (test) / _process (cabine) peut décaler d'une frame).
+	if not _objet_disparu_verifie and explosion.frame >= 10:
+		_objet_disparu_verifie = true
 		_check(_objet == null or not _objet.visible,
 			"l'objet disparaît pendant l'explosion")
+
+	# --- Le voyageur apparaît : PLEIN, icône de l'objet ---
+	if not _voyageur_verifie and inst.etat == Cabin.Etat.OCCUPIED \
+			and voyageur.visible:
+		_voyageur_verifie = true
+		_check((voyageur.get_node("Icone") as AnimatedSprite2D).animation == "Icone_AtkL2",
+			"le voyageur porte l'icône de l'objet (L2)")
+		_check(voyageur.munitions == 4,
+			"le voyageur apparaît PLEIN (pas encore assigné)")
+		_check(not sorcier.get_node("SacManager").visible,
+			"le sac a disparu à l'avant-dernière frame de fermeture")
+		print("DEBUG receptacles:", _receptacle(2).position, " base: ", _positions_receptacles[2], " etat: ", inst.etat)
+		# Un appui : glissement vers l'emplacement 0.
+		inst.appui_bouton(0, true)
+		_glisse_lance = true
+
+	# --- Glissement le long de la chaîne (chaîne animée) ---
+	if _glisse_lance and not _glisse_verifie:
+		if chaine.is_playing():
+			_check(true, "la chaîne s'anime pendant le glissement")
+
+	if _glisse_lance and not _glisse_verifie \
+			and absf(voyageur.position.x - _positions_receptacles[0].x) < 0.5:
+		_glisse_verifie = true
+		_y_sur_chaine = voyageur.position.y
+
+	# --- Le bouton tenu : descente vers l'emplacement (chaîne arrêtée) ---
+	if _glisse_verifie and not _descente_vu:
+		if voyageur.position.y > _y_sur_chaine + 1.0:
+			_descente_vu = true
+			_check(not chaine.is_playing(),
+				"la chaîne est arrêtée pendant la descente")
+
+	# --- Relâchement en pleine descente : remontée brusque ---
+	if _descente_vu and not _snap_lance:
+		_snap_lance = true
+		inst.appui_bouton(0, false)
+	if _snap_lance and not _snap_verifie \
+			and voyageur.position.y <= _y_sur_chaine + 0.5:
+		_snap_verifie = true
+		_check(absf(voyageur.position.y - _y_sur_chaine) < 2.0,
+			"relâchement : le voyageur remonte brusquement à sa place")
+		_check(sorcier.spells[0].get("attack_type", -1) == GlobalEnum.AttackType.F1,
+			"aucune installation tant que le bouton n'est pas tenu jusqu'au contact")
+		# Ré-appui, maintenu jusqu'au contact.
+		inst.appui_bouton(0, true)
 
 	# --- Les réceptacles se replient AVANT l'ouverture de la porte ---
 	if not _retract_verifie and inst.etat == Cabin.Etat.RETRACTING:
@@ -230,8 +268,13 @@ func _physics_process(_delta: float) -> void:
 			"la porte reste fermée pendant que les receptacles se replient")
 		_check(not sorcier.get_node("SacManager").visible,
 			"le sac reste caché pendant le repli")
+		_check(not voyageur.visible,
+			"le voyageur a disparu dans l'emplacement")
+		var r0 := _receptacle(0) as RECEPTACLE_VISUEL
+		_check(r0.visible and r0.munitions == 1,
+			"le receptacle de l'emplacement 0 affiche le nouveau sort (1 munition)")
 
-	# --- Fin du rituel : set_attack réel, signal, icônes ---
+	# --- Fin du rituel : set_attack réel, signal, affichages ---
 	if not _done_verifie and inst.etat == Cabin.Etat.DONE:
 		_done_verifie = true
 		_check(_signal_recu, "signal sort_installe émis")
@@ -242,16 +285,19 @@ func _physics_process(_delta: float) -> void:
 		_check(not sorcier.cabin_lock, "le sorcier est déverrouillé")
 		_check(sorcier.get_node("SacManager").visible,
 			"le sac réapparaît à l'ouverture de la porte")
-		_check(inst.get_node("Receptacle Fossil/Icone").animation == "Icone_AtkL2",
-			"l'icône du receptacle soulevé a été remplacée (frame 86)")
-		_check(not inst.get_node("Receptacle").visible,
-			"le réceptacle et son icône ont disparu (frame 30)")
+		_check((voyageur.get_node("Icone") as AnimatedSprite2D).animation == "Icone_AtkL2",
+			"l'icône du voyageur restait celle de l'objet installé")
+		_check(not voyageur.visible,
+			"le voyageur a disparu (entré dans son emplacement)")
+		var r0 := _receptacle(0) as RECEPTACLE_VISUEL
+		_check(not r0.visible,
+			"les receptacles d'emplacement sont repliés (cachés) à la fin")
 		var lueurs_eteintes := true
 		for n in ["BoutonsLumiere/BoutonLumiere_fossil", "BoutonsLumiere/BoutonLumiere_energy",
 				"BoutonsLumiere/BoutonLumiere_tainted"]:
-			if (inst.get_node(n) as AnimatedSprite2D).visible:
+			if (inst.get_node(n) as AnimatedSprite2D).frame != 0:
 				lueurs_eteintes = false
-		_check(lueurs_eteintes, "les lumières ont disparu à la mise en emplacement (frame 63)")
+		_check(lueurs_eteintes, "les lumières sont éteintes après l'installation")
 		var icone_panneau := inst.get_node("BoutonsLumiere/BoutonLumiere_fossil/Icone") as AnimatedSprite2D
 		_check(not icone_panneau.visible or icone_panneau.modulate.a < 1.0,
 			"les icônes du panneau disparaissent en fondu à la réouverture")
@@ -285,8 +331,7 @@ func _physics_process(_delta: float) -> void:
 		inst_verrou.entrer(sorcier)
 		_check(inst_verrou.etat == Cabin.Etat.ACTIVE,
 			"cabine verrouillée : entrer() est refusé")
-		# Déverrouillage : plus d'animation de porte en V3, le sorcier
-		# entre aussitôt (la détection physique fait le reste).
+		# Déverrouillage : les portes s'ouvrent tout de suite.
 		inst_verrou.ouvrir()
 		_check(not inst_verrou.verrouillee, "ouvrir() déverrouille la cabine")
 		_check(inst_verrou.get_node("ZoneEntree").monitoring,

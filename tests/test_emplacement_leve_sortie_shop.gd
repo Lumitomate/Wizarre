@@ -72,7 +72,7 @@ func _ready() -> void:
 	sorcier.global_position = Vector2(400.0, 20.0)
 	sac = sorcier.get_node("SacManager") as SacManager
 	for n: String in ["Receptacle Fossil", "Receptacle energy", "Receptacle tainted"]:
-		_positions_receptacles.append((cabine.get_node(n) as Receptacle).position)
+		_positions_receptacles.append((cabine.get_node(n) as Node2D).position)
 
 
 func _physics_process(_delta: float) -> void:
@@ -99,7 +99,7 @@ func _physics_process(_delta: float) -> void:
 	# reçu l'objet.
 	if cabine != null and cabine.etat == Cabin.Etat.OCCUPIED \
 			and not _pressed \
-			and (cabine.get_node("Receptacle tainted") as Receptacle).position.y \
+			and (cabine.get_node("Receptacle tainted") as Node2D).position.y \
 					< _positions_receptacles[2].y - 0.5:
 		_pressed = true
 		cabine.appui_bouton(2, true)

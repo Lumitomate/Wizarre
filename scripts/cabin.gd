@@ -1,9 +1,12 @@
 class_name Cabin extends Node2D
 
 ## Cabine du magasin (remplace la bulle de verre, cf. CONTEXT.md). Un
-## sorcier s'y enferme, choisit un emplacement d'attaque, et un bras robotisé
-## installe le power-up de la boutique dans cet emplacement. Une fois consommée,
-## la cabine est inerte.
+## sorcier s'y enferme ; les réceptacles de ses sorts montent au-dessus
+## de la machine, et le power-up de la boutique se transforme en
+## réceptacle voyageur porté par la chaîne. Un APPUI fait glisser le
+## voyageur au-dessus de l'emplacement choisi, un MAINTIEN le fait
+## descendre dedans ; au contact, le sort est installé. Une fois
+## consommée, la cabine est inerte.
 ##
 ## Le changement de sort est RÉEL : il est appliqué juste avant la
 ## réouverture des portes (Sorcerer.set_attack). Tout le rituel (charge
@@ -17,11 +20,11 @@ class_name Cabin extends Node2D
 ## _process, dans les tests directement (lit_entree = false).
 ##
 ## Garder un bouton d'attaque appuyé (ou le mash, appuis rapprochés)
-## ACCÉLÈRE le rituel — avant ET après la sélection de l'emplacement :
-## fermeture de la porte, explosion, bras, réceptacles et réouverture
-## (facteur BOOST_RITUEL, lissé pour éviter les à-coups). SEUL le
-## remplissage de la barre n'est pas accélérable : il avance toujours à
-## vitesse normale.
+## ACCÉLÈRE le rituel : fermeture de la porte, montée des réceptacles,
+## explosion, repli et réouverture (facteur BOOST_RITUEL, lissé pour
+## éviter les à-coups). SEULS les déplacements du réceptacle voyageur
+## (glissement et descente) n'en font pas partie : ils sont le signal
+## du joueur et avancent toujours à vitesse normale.
 ##
 ## Une cabine peut être VERROUILLÉE (verrouillee, ex. l'épreuve des
 ## plaques de pression du magasin reflex) : portes fermées, entrée et
@@ -67,10 +70,14 @@ const Z_PORTE_DEVANT := 5
 ## sorcier et « claque ». La machine V3 n'a pas d'animation de porte —
 ## la durée est accélérable par le boost comme l'ancienne animation.
 const DUREE_FERMETURE := 0.35
-## Temps mort d'installation du sort (s) : le réceptacle est descendu
-## dans son emplacement. Remplace l'ancien bras robotisé en attendant la
-## chorégraphie complète de chaîne (ticket #4).
-const DUREE_INSTALLATION := 1.0
+## Durée du glissement horizontal du réceptacle voyageur le long de la
+## chaîne (s) — vitesse fixe : le déplacement suit le bouton du joueur,
+## pas le boost. RÉGLABLE DANS L'INSPECTOR.
+@export var duree_glissement: float = 0.4
+## Durée de la descente en maintien (s), de la chaîne à l'emplacement —
+## c'est le signal du joueur : JAMAIS accélérée par le boost. RÉGLABLE
+## DANS L'INSPECTOR.
+@export var duree_descente: float = 0.7
 ## Réduction totale de la largeur de l'espace de jeu (px), répartie sur
 ## les deux côtés (1 px par mur latéral quand vaut 2).
 const RETRAIT_HORIZONTAL := 2.0
@@ -80,10 +87,6 @@ const RETRAIT_VERTICAL := 2.0
 ## Durée du fondu (s) des icônes du panneau : fade in à l'apparition,
 ## fade out à la disparition.
 const FADE_ICONES := 0.2
-## Fraction de la charge sur laquelle la lumière monte en opacité (la
-## frame 0 de la lumière est vide ; sans cette rampe, l'allumage saute
-## d'un coup à la frame 1, déjà à moitié opaque).
-const FONDU_LUMIERE := 0.18
 ## Facteur d'accélération du rituel quand un bouton d'attaque est tenu
 ## appuyé ou mashé (cf. en-tête de classe).
 const BOOST_RITUEL := 1.5
@@ -94,8 +97,9 @@ const FENETRE_MASH := 0.35
 ## éviter les à-coups quand le boost s'active ou se relâche.
 const VITESSE_BOOST := 8.0
 
-@onready var _receptacles: Array[Receptacle] = [$"Receptacle Fossil", $"Receptacle energy", $"Receptacle tainted"]
+@onready var _receptacles: Array[ReceptacleVisuel] = [$"Receptacle Fossil", $"Receptacle energy", $"Receptacle tainted"]
 @onready var _porte: AnimatedSprite2D = $AnimatedSprite2D_porte
+@onready var _chaine: AnimatedSprite2D = $AnimatedSprite2D_chaine
 @onready var _box: AnimatedSprite2D = $AnimatedSprite2D_box
 ## Repères de placement (inertes) et zone de détection, séparés des
 ## sprites : la racine est un simple Node2D, aucun repère n'est une zone.
@@ -103,8 +107,9 @@ const VITESSE_BOOST := 8.0
 @onready var _zone_entree: Area2D = $ZoneEntree
 @onready var _murs_racine: Node2D = $Murs
 @onready var _explosion: AnimatedSprite2D = $AnimatedSprite2D_explosion
-## Vitrine du réceptacle (cadre V3 + icône au centre) — composant visuel
-## pur partagé avec le sac (cf. receptacle_visuel.gd).
+## Le réceptacle VOYAGEUR : cadre V3 + icône au centre, porté par la
+## chaîne (composant visuel pur, cf. receptacle_visuel.gd). Il apparaît
+## après l'explosion, se déplace aux boutons, et s'installe au contact.
 @onready var _receptacle: ReceptacleVisuel = $Receptacle
 @onready var _boutons_lumiere: Array[AnimatedSprite2D] = [
 	$"BoutonsLumiere/BoutonLumiere_fossil",
@@ -133,18 +138,11 @@ var lit_entree: bool = true
 var verrouillee := false
 
 var _appuye: Array[bool] = [false, false, false]
-var _charge: Array[float] = [0.0, 0.0, 0.0]
 ## Facteur d'accélération courant (1.0 = vitesse normale), lissé vers sa
 ## cible (BOOST_RITUEL si bouton tenu ou mash récent, sinon 1.0).
 var _vitesse := 1.0
 ## Temps restant (s) de la fenêtre de mash (rafraîchi à chaque appui).
 var _mash := 0.0
-## Confirmation différée : la barre a atteint 1.0 avant que les réceptacles
-## soient en place (possible avec le boost) — on confirme l'emplacement
-## mémorisé dès qu'ils le sont.
-var _confirmation_en_attente := false
-var _emplacement_en_attente := -1
-var _duree_charge := 1.0
 ## Nombre de frames VISIBLES de la lumière (on retire la frame 0, vide).
 var _nb_frames_lumiere := 6
 
@@ -164,8 +162,17 @@ var _positions_receptacles: Array[Vector2] = []
 ## boost d'accélération ; nettoyés à chaque (re)lancement).
 var _tweens_receptacles: Array[Tween] = []
 var _murs: Array[StaticBody2D] = []
-var _explosion_finie := false
-var _receptacle_sorti := false
+## Le réceptacle voyageur est-il apparu (explosion passée) ? Tant qu'il
+## n'est pas actif, les appuis de boutons ne font rien.
+var _voyageur_actif := false
+## Chorégraphie en cours (glissement / descente du voyageur).
+var _choregraphie: Choregraphie = Choregraphie.AUCUNE
+var _tween_chore: Tween = null
+## L'emplacement au-dessus duquel le voyageur se trouve.
+var _emplacement_sur_chaine := -1
+## La position sur la chaîne, mémorisée au départ de la descente (le
+## relâchement y fait remonter brusquement le voyageur).
+var _position_sur_chaine := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -176,7 +183,6 @@ func _ready() -> void:
 		_porte.sprite_frames.get_frame_count(_porte.animation) - 2, 1)
 	_nb_frames_lumiere = maxi(
 		_boutons_lumiere[0].sprite_frames.get_frame_count(_boutons_lumiere[0].animation) - 1, 1)
-	_duree_charge = _duree_lumiere()
 	# Les 3 lumières commencent sur la frame VIDE (aucune allumée au
 	# repos, cf. SpriteFrames : frame 0 = texture nulle).
 	for lumiere in _boutons_lumiere:
@@ -191,7 +197,9 @@ func _ready() -> void:
 	# icône cachée et pixels marron foncé (règle design, ticket #16) ;
 	# il passera « plein » quand l'attaque apparaît après l'explosion.
 	_receptacle.set_attaque(-1)
-	_receptacle.set_munitions(0)
+	_receptacle.visible = false
+	for receptacle in _receptacles:
+		receptacle.visible = false
 	_masquer_icones_panneau()
 	child_entered_tree.connect(_on_enfant)
 	_explosion.animation_finished.connect(_on_explosion_finie)
@@ -203,30 +211,20 @@ func _process(delta: float) -> void:
 	match etat:
 		Etat.OCCUPIED:
 			_lire_entree()
-			_avancer_charge(delta)
-			if _confirmation_en_attente and _receptacles_en_place():
-				_confirmation_en_attente = false
-				_confirmer(_emplacement_en_attente)
-			_actualiser_vitesse(delta)
+			# L'objet posé disparaît à la frame 3 de l'explosion.
+			if _explosion.visible and objet != null \
+					and is_instance_valid(objet) and objet.visible \
+					and _explosion.frame >= 3:
+				objet.visible = false
 			_maj_sac()
+			_actualiser_vitesse(delta)
 		Etat.CONFIRMING, Etat.INSTALLING, Etat.RETRACTING, Etat.DONE:
 			# L'entrée continue d'être lue après le choix : tenir ou masher
 			# un bouton accélère le reste du rituel.
 			_lire_entree()
 			_actualiser_vitesse(delta)
-			# L'objet posé disparaît à la frame 3 de l'explosion
-			if etat == Etat.CONFIRMING and objet != null \
-					and is_instance_valid(objet) and objet.visible \
-					and _explosion.frame >= 3:
-				objet.visible = false
 
 
-# --- API publique (seams) ---
-
-## Déverrouille une cabine verrouillée et ouvre ses portes tout de
-## suite : c'est le feedback de réussite de l'épreuve. Les portes
-## restent ouvertes jusqu'à ce qu'un sorcier entre (rituel normal).
-## Sans effet sur une cabine non verrouillée.
 func ouvrir() -> void:
 	if not verrouillee:
 		return
@@ -292,9 +290,18 @@ func appui_bouton(emplacement: int, enfonce: bool) -> void:
 	_appuye[emplacement] = enfonce
 	if bord_montant:
 		_mash = FENETRE_MASH
+	if not _voyageur_actif:
+		return
+	if bord_montant:
+		_lancer_glissement(emplacement)
+	elif not enfonce:
+		# Relâchement en pleine descente : remontée brusque à sa place
+		# sur la chaîne (aucune installation, aucune munition consommée).
+		if _choregraphie == Choregraphie.DESCENTE:
+			_arreter_choregraphie()
+			_receptacle.position = _position_sur_chaine
 
 
-## Vrai quand la cabine n'a plus de power-up (utilisée, ou couloir scellé).
 func est_inerte() -> bool:
 	# Une cabine scellée est inerte même avec son objet conservé
 	# (l'objet reste affiché devant la porte fermée, non attrapable).
@@ -384,52 +391,141 @@ func _desactiver_murs() -> void:
 func _fermer_cabine() -> void:
 	_porte.play(&"default")
 	await _porte.animation_finished
-	if etat == Etat.OCCUPIED:
-		_cabine_fermee = true
-		_sortir_receptacles()
-		_afficher_icones_panneau()
+	if etat != Etat.OCCUPIED:
+		return
+	_afficher_icones_panneau()
+	var montee := _sortir_receptacles()
+	_tweens_receptacles = [montee]
+	await montee.finished
+	if etat != Etat.OCCUPIED:
+		return
+	# L'objet se transforme : l'explosion révèle le réceptacle voyageur
+	# (cf. _on_explosion_finie, branchée sur animation_finished).
+	_explosion.frame = 0
+	_explosion.visible = true
+	_explosion.play(&"default")
 
 
-## Rouvre la cabine (fin de rituel ou déverrouillage) : la porte rejoue
-## son animation à l'envers.
 func _ouvrir_cabine() -> void:
 	_porte.play_backwards(&"default")
 
 
 # --- Réceptacles, icônes ---
 
-func _sortir_receptacles() -> void:
-	_tweens_receptacles.clear()
+## --- Chorégraphie du réceptacle voyageur ---
+## Le réceptacle apporté par la chaîne : un appui le fait GLISSER le
+## long du rail au-dessus de l'emplacement choisi, un MAINTIEN le fait
+## DESCENDRE vers lui, relâcher le fait remonter brusquement. Ces
+## déplacements sont le signal du joueur : JAMAIS accélérés par le boost.
+
+enum Choregraphie { AUCUNE, GLISSEMENT, DESCENTE }
+
+
+func _arreter_choregraphie() -> void:
+	if _tween_chore != null and _tween_chore.is_valid():
+		_tween_chore.kill()
+	_tween_chore = null
+	_choregraphie = Choregraphie.AUCUNE
+	_chaine.pause()
+
+
+## Fait glisser le voyageur le long du rail jusqu'au-dessus de
+## `emplacement` ; la chaîne s'anime dans le sens du déplacement.
+func _lancer_glissement(emplacement: int) -> void:
+	_arreter_choregraphie()
+	_emplacement_sur_chaine = emplacement
+	var cible := Vector2(_receptacles[emplacement].position.x,
+		_receptacle.position.y)
+	if _receptacle.position.distance_squared_to(cible) < 0.01:
+		_sur_la_chaine()
+		return
+	if cible.x >= _receptacle.position.x:
+		_chaine.play(&"default")
+	else:
+		_chaine.play_backwards(&"default")
+	_choregraphie = Choregraphie.GLISSEMENT
+	_tween_chore = create_tween()
+	_tween_chore.tween_property(_receptacle, "position", cible, duree_glissement)
+	_tween_chore.finished.connect(_sur_la_chaine, CONNECT_ONE_SHOT)
+	_maj_boutons_lumiere()
+
+
+## Arrivé au-dessus de l'emplacement : la chaîne s'arrête, et si le
+## bouton est encore tenu, la descente commence.
+func _sur_la_chaine() -> void:
+	_tween_chore = null
+	_chaine.pause()
+	if _choregraphie != Choregraphie.GLISSEMENT:
+		return
+	_choregraphie = Choregraphie.AUCUNE
+	if _appuye[_emplacement_sur_chaine]:
+		_lancer_descente(_emplacement_sur_chaine)
+
+
+## Descente progressive vers l'emplacement (la base : le réceptacle
+## entre dans la machine). Fin de course : installé si le bouton est
+## encore tenu, remontée brusque sinon.
+func _lancer_descente(emplacement: int) -> void:
+	_choregraphie = Choregraphie.DESCENTE
+	_emplacement_sur_chaine = emplacement
+	_position_sur_chaine = _receptacle.position
+	_tween_chore = create_tween()
+	_tween_chore.tween_property(_receptacle, "position",
+		_receptacles[emplacement].position, duree_descente)
+	_tween_chore.finished.connect(_arrivee, CONNECT_ONE_SHOT)
+
+
+func _arrivee() -> void:
+	_tween_chore = null
+	if _choregraphie == Choregraphie.DESCENTE and _voyageur_actif \
+			and _appuye[_emplacement_sur_chaine]:
+		_installer(_emplacement_sur_chaine)
+	else:
+		_receptacle.position = _position_sur_chaine
+		_choregraphie = Choregraphie.AUCUNE
+
+
+## Allume la lumière du bouton dont l'emplacement est ciblé (et éteint
+## les autres) : l'unique retour visuel des boutons en V3.
+func _maj_boutons_lumiere() -> void:
 	for i in range(3):
-		var p := _receptacles[i]
-		if sorcier != null:
-			p.set_ammo(sorcier.energy_counts[i])
-			p.set_spell(sorcier.spells.get(i, {}))
-		_glisser_receptacle(p, _positions_receptacles[i] + Vector2(0.0, -SORTIE_RECEPTACLES),
-			float(i) * DECALAGE_RECEPTACLES)
+		var cible := i == _emplacement_sur_chaine and _voyageur_actif
+		_boutons_lumiere[i].frame = _nb_frames_lumiere if cible else 0
 
 
-## Replie les 3 réceptacles, en parallèle, et renvoie le Tween (pour attendre
-## leur rentrée complète avant d'ouvrir la porte).
-func _replier_receptacles() -> Tween:
+func _sortir_receptacles() -> Tween:
 	var t := create_tween()
-	_tweens_receptacles = [t]
 	t.set_parallel(true)
 	for i in range(3):
-		_receptacles[i].reset_display()
-		t.tween_property(_receptacles[i], "position", _positions_receptacles[i], DUREE_SORTIE_RECEPTACLES)\
-			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		var receptacle := _receptacles[i]
+		var sort: Dictionary = sorcier.spells.get(i, {})
+		if sort.is_empty():
+			# Aucun sort installé ici : rien ne sort au-dessus.
+			receptacle.visible = false
+			continue
+		receptacle.visible = true
+		receptacle.position = _positions_receptacles[i]
+		receptacle.set_attaque(sort.get("attack_type", -1))
+		receptacle.set_munitions(sorcier.energy_counts[i])
+		t.tween_property(receptacle, "position",
+			_positions_receptacles[i] + Vector2(0.0, -SORTIE_RECEPTACLES),
+			DUREE_SORTIE_RECEPTACLES).set_delay(float(i) * DECALAGE_RECEPTACLES)
+	_tweens_receptacles = [t]
 	return t
 
 
-## Glisse un réceptacle vers `cible` (sortie de 25 px, ou repli), après
-## `delai` secondes (léger décalage gauche → droite à la sortie).
-func _glisser_receptacle(p: Receptacle, cible: Vector2, delai: float = 0.0) -> void:
+func _replier_receptacles() -> Tween:
 	var t := create_tween()
-	_tweens_receptacles.append(t)
-	t.tween_property(p, "position", cible, DUREE_SORTIE_RECEPTACLES)\
-		.set_delay(delai)\
-		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.set_parallel(true)
+	for i in range(3):
+		t.tween_property(_receptacles[i], "position", _positions_receptacles[i],
+			DUREE_SORTIE_RECEPTACLES)
+	t.chain().tween_callback(func() -> void:
+		for receptacle in _receptacles:
+			receptacle.visible = false
+			receptacle.set_attaque(-1))
+	_tweens_receptacles = [t]
+	return t
 
 
 func _afficher_icones_panneau() -> void:
@@ -511,8 +607,6 @@ func _appliquer_vitesse() -> void:
 	_box.speed_scale = _vitesse
 	_porte.speed_scale = _vitesse
 	_explosion.speed_scale = _vitesse
-	for p in _receptacles:
-		p.anim_sprite.speed_scale = _vitesse
 	for t in _tweens_receptacles:
 		if t.is_valid():
 			t.set_speed_scale(_vitesse)
@@ -535,137 +629,26 @@ func _lire_entree() -> void:
 		appui_bouton(t, PlayerInput.button_pressed(sorcier.input_device, _action(t)))
 
 
-func _avancer_charge(delta: float) -> void:
-	# Vitesse normale, TOUJOURS : le boost du rituel ne s'applique pas
-	# au remplissage de la barre.
-	var pas := delta / maxf(_duree_charge, 0.001)
-	for t in range(3):
-		if _charge[t] >= 1.0:
-			# Barre pleine (confirmation en attente des réceptacles) : on ne la
-			# vide pas, elle reste affichée pleine jusqu'à la confirmation.
-			continue
-		var avant := _charge[t]
-		_charge[t] = clampf(_charge[t] + (pas if _appuye[t] else -pas), 0.0, 1.0)
-		_actualiser_bouton_lumiere(t)
-		if avant < 1.0 and _charge[t] >= 1.0:
-			if _receptacles_en_place():
-				_confirmer(t)
-			else:
-				# La barre a fini avant les réceptacles (possible avec le boost) :
-				# on confirme dès qu'ils sont en place.
-				_emplacement_en_attente = t
-				_confirmation_en_attente = true
-			return
-
-
-## Vrai quand les 3 réceptacles ont fini leur glissement de sortie (marge
-## d'un demi-pixel).
-func _receptacles_en_place() -> bool:
-	for i in range(3):
-		if _receptacles[i].position.distance_squared_to(
-				_positions_receptacles[i] + Vector2(0.0, -SORTIE_RECEPTACLES)) > 0.25:
-			return false
-	return true
-
-
-## La frame 0 est VIDE : on ne s'en sert que pour l'état éteint. Dès que
-## la charge commence, on passe à la frame 1 (première vraie frame) et on
-## progresse sur les frames 1..N ; l'opacité monte sur le début de la
-## charge pour un allumage progressif, sans saut.
-func _actualiser_bouton_lumiere(emplacement: int) -> void:
-	var lumiere := _boutons_lumiere[emplacement]
-	var charge := clampf(_charge[emplacement], 0.0, 1.0)
-	if charge <= 0.0:
-		lumiere.frame = 0
-		lumiere.modulate.a = 1.0
-		return
-	lumiere.frame = 1 + clampi(floori(charge * float(_nb_frames_lumiere)),
-		0, _nb_frames_lumiere - 1)
-	lumiere.modulate.a = clampf(charge / FONDU_LUMIERE, 0.0, 1.0)
-
-
-func _confirmer(emplacement: int) -> void:
-	etat = Etat.CONFIRMING
-	_emplacement_choisi = emplacement
-	_type_choisi = objet.item_attack_type
-	_tier_choisi = _tier_projete(emplacement, _type_choisi)
-	_boutons_lumiere[emplacement].frame = _boutons_lumiere[emplacement].sprite_frames.get_frame_count(
-		_boutons_lumiere[emplacement].animation) - 1
-	_explosion_finie = false
-	_receptacle_sorti = false
-	_explosion.frame = 0
-	_explosion.visible = true
-	_explosion.play(&"default")
-	_receptacles[emplacement].receptacle_sorti.connect(_on_receptacle_sorti, CONNECT_ONE_SHOT)
-	_receptacles[emplacement].play_grow()
-
-
 func _on_explosion_finie() -> void:
-	_explosion_finie = true
 	_explosion.visible = false
-	_verifier_fin_confirmation()
-
-
-func _on_receptacle_sorti() -> void:
-	_receptacle_sorti = true
-	_verifier_fin_confirmation()
-
-
-func _verifier_fin_confirmation() -> void:
-	if etat == Etat.CONFIRMING and _explosion_finie and _receptacle_sorti:
-		_demarrer_installation()
-
-
-# --- Installation par le bras ---
-
-func _demarrer_installation() -> void:
-	etat = Etat.INSTALLING
-	# Le réceptacle arrive PLEIN : l'icône apparaît à son centre et les 4
-	# pixels d'angle passent à l'état plein (règle design, ticket #16).
-	_receptacle.visible = true
+	if etat != Etat.OCCUPIED or objet == null or not is_instance_valid(objet):
+		return
+	objet.visible = false
+	# Le réceptacle voyageur apparaît au parking : PLEIN (il n'a pas
+	# encore été assigné), portant l'icône de l'attaque de l'objet.
+	_type_choisi = objet.item_attack_type
 	_receptacle.set_attaque(_type_choisi)
 	_receptacle.set_munitions(4)
-	# Pose différée : temps mort accélérable (l'ancien bras robotisé
-	# avait cette durée pour porter et descendre le réceptacle ; la
-	# chorégraphie complète de chaîne arrive au ticket #4).
-	await get_tree().create_timer(DUREE_INSTALLATION / maxf(_vitesse, 0.05)).timeout
-	_terminer_installation()
+	_receptacle.visible = true
+	_voyageur_actif = true
+	# Un bouton DÉJÀ tenu à l'apparition lance le glissement tout de suite
+	# (maintien continu : le joueur n'a pas à réappuyer).
+	for i in range(3):
+		if _appuye[i]:
+			_lancer_glissement(i)
+			break
 
 
-## La pose est faite : échange des icônes (l'ancienne quitte
-## l'emplacement, la nouvelle s'y installe — visible immédiat, plus de
-## marques de frames du bras), la vitrine se vide, puis repli.
-func _terminer_installation() -> void:
-	if etat != Etat.INSTALLING:
-		return
-	_receptacles[_emplacement_choisi].set_spell({})
-	_receptacles[_emplacement_choisi].set_spell({
-		"attack_type": _type_choisi,
-		"attack_tier": _tier_choisi,
-	})
-	_poser_icone(_icones_panneau[_emplacement_choisi], _type_choisi, true)
-	_receptacle.visible = false
-	# Les lumières ont fini leur rôle : on masque les trois.
-	for lumiere in _boutons_lumiere:
-		lumiere.visible = false
-	etat = Etat.RETRACTING
-	_masquer_icones_panneau()
-	# On attend que les réceptacles soient complètement rentrés avant d'ouvrir
-	# la porte (et donc de libérer le sorcier).
-	await _replier_receptacles().finished
-	etat = Etat.DONE
-	if sorcier != null and is_instance_valid(sorcier):
-		# Le changement RÉEL, juste avant la réouverture des portes.
-		sorcier.set_attack(_emplacement_choisi, _type_choisi, _tier_choisi)
-		sorcier.cabin_lock = false
-		sort_installe.emit(sorcier, _emplacement_choisi, _type_choisi, _tier_choisi)
-	_ouvrir_cabine()
-	# La porte s'ouvre : le sac du sorcier réapparaît.
-	_afficher_sac()
-	_desactiver_murs()
-
-
-## Sac du sorcier enfermé (SacManager), ou null.
 func _sac_du_sorcier() -> Node2D:
 	if sorcier == null or not is_instance_valid(sorcier):
 		return null
@@ -674,6 +657,39 @@ func _sac_du_sorcier() -> Node2D:
 
 ## Masque le sac dès que la fermeture de la porte atteint l'avant-
 ## dernière frame (le sac n'a plus à être visible depuis l'extérieur).
+## Contact : le réceptacle voyageur entre dans son emplacement. Il y
+## laisse le nouveau sort (affiché plein, à la hauteur des autres) et
+## disparaît dans la machine ; le rituel se replie avant la réouverture.
+func _installer(emplacement: int) -> void:
+	_arreter_choregraphie()
+	_voyageur_actif = false
+	_emplacement_choisi = emplacement
+	_type_choisi = objet.item_attack_type
+	_tier_choisi = _tier_projete(emplacement, _type_choisi)
+	_receptacle.visible = false
+	var receptacle := _receptacles[emplacement]
+	receptacle.visible = true
+	receptacle.position = _positions_receptacles[emplacement] \
+		+ Vector2(0.0, -SORTIE_RECEPTACLES)
+	receptacle.set_attaque(_type_choisi)
+	receptacle.set_munitions(sorcier.energy_counts[emplacement])
+	_maj_boutons_lumiere()
+	etat = Etat.RETRACTING
+	_masquer_icones_panneau()
+	# On attend le repli complet avant d'ouvrir la cabine (et libérer le
+	# sorcier).
+	await _replier_receptacles().finished
+	etat = Etat.DONE
+	if sorcier != null and is_instance_valid(sorcier):
+		# Le changement RÉEL, juste avant la réouverture des portes.
+		sorcier.set_attack(emplacement, _type_choisi, _tier_choisi)
+		sorcier.cabin_lock = false
+		sort_installe.emit(sorcier, emplacement, _type_choisi, _tier_choisi)
+	_ouvrir_cabine()
+	_afficher_sac()
+	_desactiver_murs()
+
+
 func _maj_sac() -> void:
 	var sac := _sac_du_sorcier()
 	if sac != null and sac.visible and _porte.frame >= _frame_sac_cache:
@@ -711,14 +727,6 @@ func _on_enfant(child: Node) -> void:
 
 
 # --- Utilitaires ---
-
-func _duree_lumiere() -> float:
-	var p: AnimatedSprite2D = _boutons_lumiere[0]
-	var vitesse := p.sprite_frames.get_animation_speed(p.animation)
-	if _nb_frames_lumiere <= 0 or vitesse <= 0.0:
-		return 1.0
-	return float(_nb_frames_lumiere) / vitesse
-
 
 func _tier_projete(emplacement: int, attack_type: int) -> int:
 	if sorcier == null:

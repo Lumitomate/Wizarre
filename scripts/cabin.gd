@@ -617,8 +617,9 @@ func _lancer_anim_retrait(emplacement: int, duree: float) -> void:
 	_retrait.speed_scale = nb / maxf(fps * duree, 0.01)
 	_retrait.visible = true
 	_retrait.play(&"default")
-	# Le neuf passe DERRIÈRE l'ancien qui se soulève.
-	_receptacle.z_index = Z_PORTE_DEVANT
+	# Le neuf passe DERRIÈRE l'ancien qui se soulève (racine 3 :
+	# cadre 4 / icône 5, sous l'anim de retrait à 6).
+	_receptacle.z_index = 3
 
 
 func _arrivee() -> void:
@@ -937,6 +938,8 @@ func _garer_ancien_receptacle(emplacement: int) -> void:
 		_marker_survol.position.y)
 	gare.set_attaque(_receptacles[emplacement].type_attaque)
 	gare.set_munitions(_receptacles[emplacement].munitions)
+	# Posé SUR la chaîne (z comme elle ; ajouté après : devant à z égal).
+	gare.z_index = 6
 	add_child(gare)
 	_gares.append(gare)
 

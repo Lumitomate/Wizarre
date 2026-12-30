@@ -504,7 +504,6 @@ sprite_frames = SubResource("SpriteFrames_porte")
 z_index = 6
 texture_filter = 1
 sprite_frames = SubResource("SpriteFrames_chaine")
-autoplay = "default"
 
 [node name="AnimatedSprite2D_retrait" type="AnimatedSprite2D" parent="." unique_id=962041778]
 visible = false

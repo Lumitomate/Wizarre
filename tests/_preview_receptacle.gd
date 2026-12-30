@@ -5,9 +5,9 @@ extends Node2D
 ## PNG exportés : chaque case doit montrer le cadre aux couleurs de son
 ## élément, avec exactement `colonne` pixels d'angle allumés (0 = les
 ## 4 pixels en marron foncé, aucune autre couleur).
-## Tant que les PNG manquent, toutes les cases montrent le placeholder
-## feu (Atk_Receptacle.png) — cf. receptacle_visuel.gd pour la
-## convention de nommage des fichiers.
+## État 0 (marron foncé) est partagé par les 4 éléments : les quatre
+## cases de la colonne 0 montrent la même texture canonique
+## (ReceptacleV1_Feu0), cf. receptacle_visuel.gd pour la convention.
 
 const SCENE_RECEPTACLE := preload(
 	"res://scenes/entities/players/sac/receptacle/receptacle.tscn")
@@ -42,4 +42,4 @@ func _ready() -> void:
 			receptacle.set_attaque(LIGNES[ligne][1])
 			receptacle.set_munitions(colonne)
 			add_child(receptacle)
-	$Label.text = "Aperçu réceptacle V3 — 4 éléments × 5 munitions (placeholder feu tant que les 20 PNG manquent)"
+	$Label.text = "Aperçu réceptacle V3 — 4 éléments × 5 munitions (état 0 partagé, textures ReceptacleV1)"

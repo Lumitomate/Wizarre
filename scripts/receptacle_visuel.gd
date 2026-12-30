@@ -12,17 +12,21 @@ extends Node2D
 ## composant sert au-dessus de la cabine ET dans le sac.
 ##
 ## Convention textures (validée avec l'artiste) — dossier
-## res://assets/sprites/Magasin/BulleV3/ :
-##   Atk_Receptacle_<Element>_<Munitions>.png
-## avec <Element> ∈ {Feu, Glace, Lumiere, Plante} et <Munitions> ∈ 0..4.
+## res://assets/sprites/Sorciers/Sac/ReceptacleV1/ :
+##   ReceptacleV1_<Element><Munitions>.png
+## avec <Element> ∈ {Feu, Glace, Lumiere, Plante} collé au numéro
+## (ex. ReceptacleV1_Glace3), <Munitions> ∈ 0..4.
 ## L'élément suit l'ATTAQUE portée (préfixe du code : F1 → feu, G2 →
-## glace, L3 → lumière, P1 → plante). La variante d'état 0 est commune
-## à tous les éléments (même marron foncé). Tant qu'un PNG manque, on
-## retombe sur le placeholder feu (Atk_Receptacle.png, état plein) :
-## la grille de preview révèle immédiatement les textures absentes.
+## glace, L3 → lumière, P1 → plante). L'état 0 (marron foncé) est COMMUN
+## aux 4 éléments : les fichiers exportés sont octet-pour-octet
+## identiques (md5 vérifié) → une seule texture canonique est chargée
+## (ReceptacleV1_Feu0). Si un PNG manque, on retombe sur le placeholder
+## feu (Atk_Receptacle.png) : la grille de preview révèle immédiatement
+## les textures absentes.
 
-const DOSSIER := "res://assets/sprites/Magasin/BulleV3/"
-const FALLBACK := DOSSIER + "Atk_Receptacle.png"
+const DOSSIER := "res://assets/sprites/Sorciers/Sac/ReceptacleV1/"
+const CANONIQUE_ETAT_ZERO := DOSSIER + "ReceptacleV1_Feu0.png"
+const FALLBACK := "res://assets/sprites/Magasin/BulleV3/Atk_Receptacle.png"
 const NOMS_ELEMENTS := {
 	"F": "Feu",
 	"G": "Glace",
@@ -82,8 +86,10 @@ func _maj_icone() -> void:
 	_icone.visible = true
 
 func _texture_pour(lettre: String, etat: int) -> Texture2D:
-	var nom: String = NOMS_ELEMENTS.get(lettre, "Feu")
-	var chemin := "%sAtk_Receptacle_%s_%d.png" % [DOSSIER, nom, etat]
+	# État 0 (marron foncé) : commun aux 4 éléments (fichiers identiques,
+	# md5 vérifié) → texture canonique unique.
+	var nom: String = ("Feu" if etat == 0 else NOMS_ELEMENTS.get(lettre, "Feu"))
+	var chemin := "%sReceptacleV1_%s%d.png" % [DOSSIER, nom, etat]
 	if ResourceLoader.exists(chemin):
 		if not _cache_textures.has(chemin):
 			_cache_textures[chemin] = load(chemin)

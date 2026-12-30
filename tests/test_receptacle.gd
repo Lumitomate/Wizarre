@@ -14,8 +14,12 @@ extends Node
 const SCENE_RECEPTACLE := preload(
 	"res://scenes/entities/players/sac/receptacle/receptacle_visuel.tscn")
 const RECEPTACLE_VISUEL := preload("res://scripts/receptacle_visuel.gd")
-const TEXTURE_FALLBACK := preload(
-	"res://assets/sprites/Magasin/BulleV3/Atk_Receptacle.png")
+const TEXTURE_ETAT_ZERO := preload(
+	"res://assets/sprites/Sorciers/Sac/ReceptacleV1/ReceptacleV1_Feu0.png")
+const TEXTURE_FEU1 := preload(
+	"res://assets/sprites/Sorciers/Sac/ReceptacleV1/ReceptacleV1_Feu1.png")
+const TEXTURE_GLACE1 := preload(
+	"res://assets/sprites/Sorciers/Sac/ReceptacleV1/ReceptacleV1_Glace1.png")
 
 const SORTS := [
 	GlobalEnum.AttackType.F1,
@@ -64,16 +68,27 @@ func _test_composant() -> void:
 		_verifier(icone.animation == SpellIcons.anim_name(sorte),
 			"animation d'icône = SpellIcons.anim_name(%d)" % sorte)
 	_verifier((receptacle.get_node("Cadre") as Sprite2D).texture != null,
-		"le cadre porte une texture (placeholder feu)")
+		"le cadre porte une texture de la convention ReceptacleV1")
 
 	# Borne des munitions + mise à jour de la texture du cadre.
 	receptacle.set_munitions(-3)
 	_verifier(receptacle.munitions == 0, "munitions bornées à 0")
 	_verifier((receptacle.get_node("Cadre") as Sprite2D).texture
-		== TEXTURE_FALLBACK,
-		"état 0 munitions = placeholder (PNG « état 0 » pas encore exporté)")
+		== TEXTURE_ETAT_ZERO,
+		"état 0 : texture canonique partagée (marron foncé)")
 	receptacle.set_munitions(9)
 	_verifier(receptacle.munitions == 4, "munitions bornées à 4")
+	# La texture suit l'élément de l'attaque portée (feu ≠ glace à
+	# munitions égales) ; l'état 0 reste partagé dans les deux cas.
+	receptacle.set_attaque(GlobalEnum.AttackType.F1)
+	receptacle.set_munitions(1)
+	_verifier((receptacle.get_node("Cadre") as Sprite2D).texture
+		== TEXTURE_FEU1, "munitions 1 + feu → texture feu")
+	receptacle.set_attaque(GlobalEnum.AttackType.G2)
+	_verifier((receptacle.get_node("Cadre") as Sprite2D).texture
+		== TEXTURE_GLACE1, "munitions 1 + glace → texture glace")
+	_verifier((receptacle.get_node("Cadre") as Sprite2D).texture
+		!= TEXTURE_FEU1, "feu et glace portent des textures différentes")
 
 	receptacle.set_attaque(-1)
 	_verifier(not (receptacle.get_node("Icone") as AnimatedSprite2D).visible,

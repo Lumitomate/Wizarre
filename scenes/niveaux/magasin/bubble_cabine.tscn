@@ -494,7 +494,6 @@ position = Vector2(-9, -13)
 [node name="AnimatedSprite2D_box" type="AnimatedSprite2D" parent="." unique_id=704539015]
 texture_filter = 1
 sprite_frames = SubResource("SpriteFrames_702tw")
-autoplay = "default"
 
 [node name="AnimatedSprite2D_porte" type="AnimatedSprite2D" parent="." unique_id=703552277]
 texture_filter = 1

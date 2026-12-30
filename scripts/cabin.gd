@@ -216,6 +216,10 @@ func _ready() -> void:
 	if verrouillee:
 		_appliquer_fermee()
 	_explosion.visible = false
+	# Repos : la box est déployée (dernière frame) et immobile — elle ne
+	# s'anime qu'AVEC la porte (ouverture/fermeture), en sens opposé.
+	_box.stop()
+	_box.frame = _box.sprite_frames.get_frame_count(_box.animation) - 1
 	# État de repos du réceptacle vitrine : pas encore d'attaque portée →
 	# icône cachée et pixels marron foncé (règle design, ticket #16) ;
 	# il passera « plein » quand l'attaque apparaît après l'explosion.
@@ -346,6 +350,8 @@ func est_occupee() -> bool:
 func _appliquer_fermee() -> void:
 	_porte.stop()
 	_porte.frame = _porte.sprite_frames.get_frame_count(_porte.animation) - 1
+	_box.stop()
+	_box.frame = 0
 	_zone_entree.monitoring = false
 	_activer_murs()
 
@@ -413,6 +419,7 @@ func _desactiver_murs() -> void:
 ## reste du rituel.
 func _fermer_cabine() -> void:
 	_porte.play(&"default")
+	_box.play_backwards(&"default")
 	await _porte.animation_finished
 	if etat != Etat.OCCUPIED:
 		return
@@ -432,6 +439,7 @@ func _fermer_cabine() -> void:
 
 func _ouvrir_cabine() -> void:
 	_porte.play_backwards(&"default")
+	_box.play(&"default")
 
 
 # --- Réceptacles, icônes ---

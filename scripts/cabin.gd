@@ -49,12 +49,11 @@ const ReceptacleVisuel := preload("res://scripts/receptacle_visuel.gd")
 const RECEPTACLE_VISUEL_SCENE := preload(
 	"res://scenes/entities/players/sac/receptacle/receptacle_visuel.tscn")
 
-## Hauteur du rebord de la machine (y dans les coordonnées de la
-## cabine) : tout ce que les réceptacles dessinent SOUS cette ligne est
-## effacé par le shader d'encastrément — ils s'enfoncent visuellement
-## dans la machine en redescendant et en émergent en montant.
-## RÉGLABLE DANS L'INSPECTOR (à l'oeil).
-@export var ligne_machine_y := -5.0
+## La ligne d'encastrément est le repère LigneMachine (Marker2D placé
+## dans l'éditeur) : tout ce que les réceptacles dessinent SOUS le
+## repère est effacé par le shader — ils s'enfoncent visuellement dans
+## la machine en redescendant et en émergent en montant. DÉPLACE LE
+## REPÈRE À LA SOURIS pour régler la hauteur.
 ## Décalage entre le centre du sprite « retrait » (17x33) et le centre
 ## du réceptacle qu'il recouvre : aligne le réceptacle dessiné dans
 ## l'anim sur le réceptacle réel de l'emplacement occupé. RÉGLABLE DANS
@@ -138,6 +137,7 @@ const VITESSE_BOOST := 8.0
 @onready var _marker_parking: Marker2D = $Marker2D1
 @onready var _marker_survol: Marker2D = $Marker2D2
 @onready var _box: AnimatedSprite2D = $AnimatedSprite2D_box
+@onready var _ligne_machine: Marker2D = $LigneMachine
 @onready var _retrait: AnimatedSprite2D = $AnimatedSprite2D_retrait
 ## Repères de placement (inertes) et zone de détection, séparés des
 ## sprites : la racine est un simple Node2D, aucun repère n'est une zone.
@@ -197,8 +197,6 @@ var _emplacement_en_attente := -1
 ## porte attend qu'il soit terminé (les réceptacles redescendent
 ## toujours AVANT que la porte ne se rouvre).
 var _repli_en_cours := false
-## Cache de la ligne globale (monde), recalculé à chaque frame.
-var _ligne_globale_cache := 0.0
 ## Les anciens réceptacles garés sur la chaîne après un remplacement
 ## (identités visuelles séparées du réceptacle neuf). Libérés à la
 ## réouverture de la porte.
@@ -841,9 +839,7 @@ func _cible_vitesse() -> float:
 ## progressives pour éviter les à-coups) et l'applique aux animations.
 ## Les réceptacles bougent : la ligne locale du shader suit chaque frame.
 func _maj_ligne_encastrement() -> void:
-	for receptacle in _receptacles:
-		_appliquer_ligne(receptacle, _ligne_globale_cache)
-	_appliquer_ligne(_receptacle, _ligne_globale_cache)
+	_appliquer_ligne_encastrement()
 
 
 func _actualiser_vitesse(delta: float) -> void:
@@ -967,9 +963,12 @@ func _installer(emplacement: int) -> void:
 ## réceptacles de la cabine (voyageur + 3 emplacements) : le shader est
 ## en coordonnées monde, la ligne suit donc la position réelle de la
 ## cabine dans le magasin.
+func _ligne_globale() -> float:
+	return _ligne_machine.global_position.y
+
+
 func _appliquer_ligne_encastrement() -> void:
-	var ligne_globale := to_global(Vector2(0.0, ligne_machine_y)).y
-	_ligne_globale_cache = ligne_globale
+	var ligne_globale := _ligne_globale()
 	for receptacle in _receptacles:
 		_appliquer_ligne(receptacle, ligne_globale)
 	_appliquer_ligne(_receptacle, ligne_globale)
@@ -997,7 +996,7 @@ func _garer_ancien_receptacle(emplacement: int) -> void:
 	gare.set_munitions(_receptacles[emplacement].munitions)
 	# Posé SUR la chaîne (z comme elle ; ajouté après : devant à z égal).
 	gare.z_index = 6
-	_appliquer_ligne(gare, to_global(Vector2(0.0, ligne_machine_y)).y)
+	_appliquer_ligne(gare, _ligne_globale())
 	add_child(gare)
 	_gares.append(gare)
 

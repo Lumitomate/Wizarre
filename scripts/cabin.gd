@@ -47,9 +47,6 @@ enum Etat { ACTIVE, OCCUPIED, CONFIRMING, INSTALLING, RETRACTING, DONE, INERT }
 
 const ReceptacleVisuel := preload("res://scripts/receptacle_visuel.gd")
 
-## Montée des 3 réceptacles à l'entrée (la propre animation du réceptacle ajoute
-## ensuite ses 15 px intégrés quand l'emplacement choisi sort).
-const SORTIE_RECEPTACLES := 25.0
 ## Durée du glissement des réceptacles qui sortent (et qui se replient) à
 ## l'entrée / à la sortie du sorcier.
 const DUREE_SORTIE_RECEPTACLES := 0.5
@@ -662,8 +659,11 @@ func _sortir_receptacles() -> Tween:
 		receptacle.position = _positions_receptacles[i]
 		receptacle.set_attaque(sort.get("attack_type", -1))
 		receptacle.set_munitions(sorcier.energy_counts[i])
-		t.tween_property(receptacle, "position",
-			_positions_receptacles[i] + Vector2(0.0, -SORTIE_RECEPTACLES),
+		# Il reste À SA POSITION D'ÉDITEUR : c'est là que l'artiste veut
+		# le voir (sur la machine), et c'est là que le voyageur descendra
+		# le rejoindre. Le tween (mouvement nul) garde la chorégraphie et
+		# son décalage de gauche à droite.
+		t.tween_property(receptacle, "position", _positions_receptacles[i],
 			DUREE_SORTIE_RECEPTACLES).set_delay(float(i) * DECALAGE_RECEPTACLES)
 	_tweens_receptacles = [t]
 	return t

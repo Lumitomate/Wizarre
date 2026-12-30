@@ -692,6 +692,10 @@ func _lancer_retrait(emplacement: int) -> void:
 	_retrait.frame = _retrait.sprite_frames.get_frame_count(&"default") - 1
 	_retrait.visible = true
 	_retrait.play_backwards(&"default")
+	# Le NOUVEAU réceptacle passe DERRIÈRE le rectangle de retrait et
+	# l'ancien réceptacle : pendant le croisement, c'est l'ancien (dans
+	# son rectangle) qui est au-dessus.
+	_receptacle.z_index = -1
 
 
 func _on_retrait_anim_finie() -> void:
@@ -706,6 +710,7 @@ func _on_retrait_anim_finie() -> void:
 		# chaîne — il y RESTE, garé, jusqu'à la sortie du sorcier.
 		_retrait.visible = false
 		_retrait.stop()
+		_receptacle.z_index = 7
 		_choregraphie = Choregraphie.AUCUNE
 
 
@@ -1091,6 +1096,7 @@ func _reinitialiser_emplacement_gare() -> void:
 	receptacle.position = _positions_receptacles[_emplacement_gare]
 	receptacle.visible = false
 	receptacle.set_attaque(-1)
+	_receptacle.z_index = 7
 	_emplacement_gare = -1
 
 

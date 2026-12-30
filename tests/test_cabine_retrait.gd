@@ -32,6 +32,7 @@ var _contact_verifie := false
 var _gare_verifie := false
 var _sortie_lancee := false
 var _liberes_verifie := false
+var _z_pause_verifie := false
 
 
 func _check(cond: bool, label: String) -> void:
@@ -117,6 +118,15 @@ func _physics_process(_delta: float) -> void:
 			_check(false,
 				"PHASE 1 : le voyageur a quitté le survol trop tôt")
 			_contact_verifie = true  # stoppe la vérification d'attente
+
+	# --- Pendant la pause (le voyageur descend), l'ANCIEN réceptacle et
+	# son rectangle sont AU-DESSUS de lui ---
+	if not _contact_verifie and not _z_pause_verifie \
+			and inst._phase_retrait == 2 and not retrait.is_playing():
+		if voyageur.visible and voyageur.z_index < retrait.z_index:
+			_z_pause_verifie = true
+			_check(true,
+				"pendant la pause, l'ancien et son rectangle sont AU-DESSUS du nouveau")
 
 	# --- Contact : remplacement effectif ---
 	if _signal_recu and not _contact_verifie:

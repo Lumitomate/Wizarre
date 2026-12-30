@@ -327,6 +327,10 @@ func _physics_process(_delta: float) -> void:
 	if _descente_vu and not _snap_lance:
 		_snap_lance = true
 		inst.appui_bouton(0, false)
+		# Le joueur re-maintient pendant la descente (réflexe de
+		# l'ancienne cabine) : AUCUN nouveau glissement ne doit partir,
+		# la descente continue jusqu'à l'installation.
+		inst.appui_bouton(0, true)
 	if _snap_lance and not _snap_verifie and inst.etat == Cabin.Etat.RETRACTING:
 		_snap_verifie = true
 		# La preuve que le relâchement n'a rien annulé : le rituel a

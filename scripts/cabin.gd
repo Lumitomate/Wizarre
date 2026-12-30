@@ -323,7 +323,8 @@ func appui_bouton(emplacement: int, enfonce: bool) -> void:
 		_mash = FENETRE_MASH
 	if not _voyageur_actif:
 		return
-	if bord_montant and _voyageur_actif:
+	if bord_montant and _voyageur_actif \
+			and _choregraphie != Choregraphie.DESCENTE:
 		_lancer_glissement(emplacement)
 
 

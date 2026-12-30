@@ -28,6 +28,19 @@ printf '%s\n' tests/test_*.tscn | xargs -P "$WORKERS" -I{} sh -c '
 		&& echo "pass  {}" || echo "ÉCHEC {}"
 ' | sort > "$resultats"
 
+# Re-essai unique des échecs : certains tests physiques/timing sont
+# sensibles à la charge des workers parallèles (constaté :
+# test_hud_ammo_spawn) et passent en solo. Un vrai échec reste en
+# échec au re-essai ; un flocon passe. Le re-essai est séquentiel
+# (sans charge) et mentionné dans la sortie.
+echecs=$(grep "^ÉCHEC" "$resultats" | sed 's/^ÉCHEC //' || true)
+for test_en_echec in $echecs; do
+	echo "re-essai (charge) : $test_en_echec"
+	if timeout 120 "${GODOT:-godot}" --headless "$test_en_echec" > /dev/null 2>&1; then
+		sed -i "s|^ÉCHEC $test_en_echec$|pass  $test_en_echec (flocon charge, re-essai)|" "$resultats"
+	fi
+done
+
 cat "$resultats"
 
 echecs=$(grep -c "^ÉCHEC" "$resultats" || true)

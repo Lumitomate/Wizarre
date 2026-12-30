@@ -43,3 +43,17 @@ valider avec `tests/test_parcours.tscn`.
 
 Modif écrasée ou fichiers restaurés par erreur : lire
 `docs/agents/recuperation-perdue.md` avant toute récupération.
+
+### Débogage visuel
+
+Pour voir ce que le joueur voit (une anim décalée, un sprite caché) :
+lire `docs/agents/debug-visuel.md` (captures d'écran ffmpeg du jeu ou
+d'une enregistrement du propriétaire).
+
+### Sessions parallèles
+
+Plusieurs sessions peuvent travailler en même temps sur ce dépôt :
+ne committer QUE ses propres fichiers (jamais `git add -A`) ; si un
+conflit ou des fichiers d'une autre session apparaissent, ne rien
+résoudre ni écraser soi-même — lire
+`docs/agents/sessions-paralleles.md`.

@@ -132,15 +132,20 @@ routage — un override en dur oublié court-circuite silencieusement le
 comportement réel des sessions suivantes (cela a déjà coûté une session
 entière : l'ascenseur envoyait au boss au lieu des magasins d'intro).
 
-Deux formes acceptées :
+Deux formes acceptées — **le choix dépend de qui actionne** :
 
-- **Variable d'environnement `WIZARDE_TEST_*`** pour les modes de session
-  (routage, contenus de test) : inactifs par défaut, activés au lancement,
-  rien ne change dans le dépôt. Exemple : `WIZARDE_TEST_BOSS=1` envoie
-  l'ascenseur directement à la salle du boss avec des attaques aléatoires
-  (cf. `teleport_zone.gd` et `boss_controller.gd`).
-- **`@export` désactivé par défaut** pour les réglages d'inspecteur.
-  Exemple : `ShopRouter.forcer_magasin` / `magasin_force`.
+- **Variable d'environnement `WIZARDE_TEST_*`** pour les modes actionnés
+  par l'agent ou la CI (routage, contenus de test) : inactifs par défaut,
+  activés au lancement, rien ne change dans le dépôt. Exemple :
+  `WIZARDE_TEST_BOSS=1` envoie l'ascenseur directement à la salle du
+  boss avec des attaques aléatoires (cf. `teleport_zone.gd` et
+  `boss_controller.gd`). Le propriétaire ne s'en sert pas : il ne
+  manipule pas de variables d'environnement.
+- **`@export` désactivé par défaut** pour les modes actionnés par le
+  PROPRIÉTAIRE (non-technique) : une case à cocher dans l'inspector,
+  pas une variable d'environnement. Exemple :
+  `shop_intro_base.mode_test_retrait` (boucle de remplacements) et
+  `ShopRouter.forcer_magasin` / `magasin_force`.
 
 À la fin d'une session qui a mis en place un mode test : vérifier que le
 jeu se comporte normalement SANS variable d'environnement (lancer

@@ -96,3 +96,22 @@ d'alerte — demander l'attente bornée. Patron canonique :
 `_attendre_pose` de `tests/test_hud_ammo_spawn.gd` ; exemple concret de
 correction : sa section ANTI-ÉVASION (secousse), convertie d'un check
 à t fixe vers `_attendre_pose(hud, tube, 15.0)`.
+
+## N. Chorégraphies d'animation : segmenter l'anim, piloter par `animation_finished`
+
+Née de trois bugs réels de la chorégraphie de retrait de la cabine
+(`cabin.gd`) : `stop()` **remet la frame à 0** (et émet
+`frame_changed`), `play()` après la fin **repart du début**, `pause()`
+ne fige pas de façon déterministe avec un `speed_scale` modifié, et un
+loop empêche `animation_finished` — un simple `stop()` en fin
+d'chorégraphie ramenait le réceptacle à sa place d'éditeur, et un
+`play()` de reprise relançait la mauvaise anim (le garé disparaissait).
+
+**Règle de revue** : quand une chorégraphie doit figer une animation à
+une frame puis la reprendre, **découper l'animation en segments** dans
+le SpriteFrames (ex. `remontee_1` = frames 1-8, `remontee_2` = frames
+9-24, `loop: 0` pour tous) et enchaîner sur `animation_finished` —
+chaque segment se termine naturellement, sans `stop()` ni
+repositionnement de frame ni garde anti-récursion. Le juggling
+`stop()`/`pause()`/`frame = N` n'est acceptable que si aucun
+`frame_changed`/`animation_finished` n'en dépend.

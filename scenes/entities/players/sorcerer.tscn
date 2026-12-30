@@ -1,9 +1,6 @@
 [gd_scene format=3 uid="uid://bgd2bh1dj4h4s"]
 
 [ext_resource type="Script" uid="uid://b7cwfl6277f1o" path="res://scripts/sorcerer.gd" id="1_oqr0g"]
-[ext_resource type="Script" path="res://scripts/protection.gd" id="pr_1"]
-[ext_resource type="Script" path="res://scripts/door_fade.gd" id="df_1"]
-[ext_resource type="Script" path="res://scripts/dust.gd" id="du_1"]
 [ext_resource type="PackedScene" uid="uid://fq0kkjjmxkuf" path="res://scenes/entities/players/sac/sac_manager.tscn" id="2_vuix5"]
 [ext_resource type="Shader" uid="uid://dylx6il08tpoj" path="res://assets/shaders/wizard_color.gdshader" id="3_jonpg"]
 [ext_resource type="Texture2D" uid="uid://bw7lv5n4v0ux8" path="res://assets/sprites/Sorciers/sorcier_v2/SorcierV2_AtkFeu_/Sorciers_v2_Atk_1.png" id="4_k8hdi"]
@@ -58,6 +55,9 @@
 [ext_resource type="Texture2D" uid="uid://2o45cwho6kjg" path="res://assets/sprites/Sorciers/sorcier_v2/SorcierV2_Marche/Sorciers_v2_Marche_10.png" id="53_ioqbl"]
 [ext_resource type="Texture2D" uid="uid://nt08oaopvmih" path="res://assets/sprites/Sorciers/sorcier_v2/SorcierV2_Marche/Sorciers_v2_Marche_11.png" id="54_0h416"]
 [ext_resource type="Texture2D" uid="uid://bn0tmoa2rh8ar" path="res://assets/sprites/Sorciers/sorcier_v2/SorcierV2_Marche/Sorciers_v2_Marche_12.png" id="55_kwof1"]
+[ext_resource type="Script" uid="uid://cfvjy6d0oreyr" path="res://scripts/door_fade.gd" id="df_1"]
+[ext_resource type="Script" uid="uid://djkm8nv1j4v7n" path="res://scripts/dust.gd" id="du_1"]
+[ext_resource type="Script" uid="uid://be1s643werd05" path="res://scripts/protection.gd" id="pr_1"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_34bfb"]
 shader = ExtResource("3_jonpg")
@@ -297,13 +297,13 @@ metadata/_edit_group_ = true
 [node name="AttackCooldown" type="Timer" parent="." unique_id=681222162]
 wait_time = 0.4
 
-[node name="Protection" type="Node" parent="."]
+[node name="Protection" type="Node" parent="." unique_id=1043562924]
 script = ExtResource("pr_1")
 
-[node name="DoorFade" type="Node" parent="."]
+[node name="DoorFade" type="Node" parent="." unique_id=1184281116]
 script = ExtResource("df_1")
 
-[node name="Dust" type="Node" parent="."]
+[node name="Dust" type="Node" parent="." unique_id=240162463]
 script = ExtResource("du_1")
 
 [node name="DashDuration" type="Timer" parent="." unique_id=1655140733]
@@ -312,4 +312,3 @@ wait_time = 0.1
 [node name="DashCooldown" type="Timer" parent="." unique_id=604006859]
 
 [connection signal="timeout" from="AttackCooldown" to="." method="_on_attack_cooldown_timeout"]
-

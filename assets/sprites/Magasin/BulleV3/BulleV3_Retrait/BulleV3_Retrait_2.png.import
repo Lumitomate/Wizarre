@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://gomr674xo2j2"
-path="res://.godot/imported/Icone_AtkG1.png-4c5e9e49c8095362027e4e66e70f0800.ctex"
+uid="uid://k7s5xdd5gn7m"
+path="res://.godot/imported/BulleV3_Retrait_2.png-41b5d8df2d20cfa89f1ade8c913608e1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/Attaques/Glace/Icone_AtkG/Icone_AtkG1.png"
-dest_files=["res://.godot/imported/Icone_AtkG1.png-4c5e9e49c8095362027e4e66e70f0800.ctex"]
+source_file="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_2.png"
+dest_files=["res://.godot/imported/BulleV3_Retrait_2.png-41b5d8df2d20cfa89f1ade8c913608e1.ctex"]
 
 [params]
 

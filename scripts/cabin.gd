@@ -58,9 +58,19 @@ const EPAISSEUR_MURS := 6.0
 ## Le seuil de détection est le rectangle intérieur réduit de ce facteur :
 ## le sorcier est ainsi bien à l'intérieur quand les murs se ferment.
 const FACTEUR_SEUIL := 0.4
-## z_index de la porte quand un sorcier est enfermé (la porte passe
-## DEVANT lui). Hors occupation, elle retrouve son z_index de base.
-const Z_PORTE_DEVANT := 5
+## z_index de la machine pendant un rituel : elle passe DEVANT le
+## sorcier, qui disparaît à l'intérieur. La chaîne et le réceptacle
+## vitrine sont dessinés au-dessus d'elle ; à la fin du rituel, la
+## machine retrouve son z_index de base.
+const Z_MACHINE_DEVANT := 5
+## Temps mort de fermeture de la cabine (s) : la machine passe devant le
+## sorcier et « claque ». La machine V3 n'a pas d'animation de porte —
+## la durée est accélérable par le boost comme l'ancienne animation.
+const DUREE_FERMETURE := 0.35
+## Temps mort d'installation du sort (s) : le réceptacle est descendu
+## dans son emplacement. Remplace l'ancien bras robotisé en attendant la
+## chorégraphie complète de chaîne (ticket #4).
+const DUREE_INSTALLATION := 1.0
 ## Réduction totale de la largeur de l'espace de jeu (px), répartie sur
 ## les deux côtés (1 px par mur latéral quand vaut 2).
 const RETRAIT_HORIZONTAL := 2.0
@@ -86,13 +96,11 @@ const VITESSE_BOOST := 8.0
 
 @onready var _receptacles: Array[Receptacle] = [$"Receptacle Fossil", $"Receptacle energy", $"Receptacle tainted"]
 @onready var _box: AnimatedSprite2D = $AnimatedSprite2D_box
-@onready var _porte: AnimatedSprite2D = $AnimatedSprite2D_porte
 ## Repères de placement (inertes) et zone de détection, séparés des
 ## sprites : la racine est un simple Node2D, aucun repère n'est une zone.
 @onready var _interieur: CollisionShape2D = $Reperes/CollisionShape2D_Interieur
 @onready var _zone_entree: Area2D = $ZoneEntree
 @onready var _murs_racine: Node2D = $Murs
-@onready var _bras: AnimatedSprite2D = $AnimatedSprite2D_bras
 @onready var _explosion: AnimatedSprite2D = $AnimatedSprite2D_explosion
 ## Vitrine du réceptacle (cadre V3 + icône au centre) — composant visuel
 ## pur partagé avec le sac (cf. receptacle_visuel.gd).
@@ -143,12 +151,10 @@ var _emplacement_choisi := -1
 var _type_choisi := -1
 var _tier_choisi := 0
 
-var _z_porte_base := 0
-## La porte a fini de se fermer : les réceptacles sortent, le panneau
-## apparaît, et le choix de l'emplacement devient possible.
-var _porte_fermee := false
-## Frame de fermeture de la porte où le sac du sorcier est masqué
-## (avant-dernière frame) ; il réapparaît à l'ouverture.
+var _z_machine_base := 0
+## La cabine est refermée : les réceptacles sortent, le choix de
+## l'emplacement devient possible.
+var _cabine_fermee := false
 var _frame_sac_cache := 0
 ## Tweens de fondu en cours, par icône (pour tuer un fondu précédent).
 var _tweens_icones: Dictionary = {}
@@ -159,17 +165,12 @@ var _tweens_receptacles: Array[Tween] = []
 var _murs: Array[StaticBody2D] = []
 var _explosion_finie := false
 var _receptacle_sorti := false
-var _marque_30 := false
-var _marque_63 := false
-var _marque_86 := false
 
 
 func _ready() -> void:
 	for p in _receptacles:
 		_positions_receptacles.append(p.position)
-	_z_porte_base = _porte.z_index
-	_frame_sac_cache = maxi(
-		_porte.sprite_frames.get_frame_count(_porte.animation) - 2, 0)
+	_z_machine_base = _box.z_index
 	_nb_frames_lumiere = maxi(
 		_boutons_lumiere[0].sprite_frames.get_frame_count(_boutons_lumiere[0].animation) - 1, 1)
 	_duree_charge = _duree_lumiere()
@@ -180,11 +181,8 @@ func _ready() -> void:
 		lumiere.frame_progress = 0.0
 	_initialiser_detection()
 	_creer_murs()
-	_porte.frame = 0   # porte ouverte
-	_box.frame = 11    # ombre de porte ouverte
 	if verrouillee:
 		_appliquer_fermee()
-	_bras.frame = 0    # bras rangé
 	_explosion.visible = false
 	# État de repos du réceptacle vitrine : pas encore d'attaque portée →
 	# icône cachée et pixels marron foncé (règle design, ticket #16) ;
@@ -194,8 +192,6 @@ func _ready() -> void:
 	_masquer_icones_panneau()
 	child_entered_tree.connect(_on_enfant)
 	_explosion.animation_finished.connect(_on_explosion_finie)
-	_bras.animation_finished.connect(_on_bras_finie)
-	_porte.animation_finished.connect(_on_porte_finie)
 	_zone_entree.body_entered.connect(_on_body_entered)
 	_zone_entree.body_exited.connect(_on_body_exited)
 
@@ -208,7 +204,6 @@ func _process(delta: float) -> void:
 			if _confirmation_en_attente and _receptacles_en_place():
 				_confirmation_en_attente = false
 				_confirmer(_emplacement_en_attente)
-			_maj_sac()
 			_actualiser_vitesse(delta)
 		Etat.CONFIRMING, Etat.INSTALLING, Etat.RETRACTING, Etat.DONE:
 			# L'entrée continue d'être lue après le choix : tenir ou masher
@@ -220,8 +215,6 @@ func _process(delta: float) -> void:
 					and is_instance_valid(objet) and objet.visible \
 					and _explosion.frame >= 3:
 				objet.visible = false
-			if etat == Etat.INSTALLING:
-				_surveiller_bras()
 
 
 # --- API publique (seams) ---
@@ -236,7 +229,7 @@ func ouvrir() -> void:
 	verrouillee = false
 	_desactiver_murs()
 	_zone_entree.monitoring = true
-	_ouvrir_portes()
+	_ouvrir_cabine()
 
 
 ## Scelle la cabine pour toute la visite (règle « un seul objet par
@@ -253,7 +246,7 @@ func sceller() -> void:
 	verrouillee = true
 	_zone_entree.monitoring = false
 	_activer_murs()
-	_fermer_portes()
+	_fermer_cabine()
 
 
 ## Le sorcier entre : la cabine se verrouille autour de lui et démarre le
@@ -273,11 +266,11 @@ func entrer(s: Sorcerer) -> void:
 	# porte : la refermeture passe inaperçue.
 	sorcier.fermer_emplacement_selectionne()
 	etat = Etat.OCCUPIED
-	_porte_fermee = false
+	_cabine_fermee = false
 	# La porte passe devant le sorcier tant qu'il est enfermé.
-	_porte.z_index = Z_PORTE_DEVANT
+	_box.z_index = Z_MACHINE_DEVANT
 	_activer_murs()
-	_fermer_portes()
+	_fermer_cabine()
 	# L'hôte (magasin classique) scelle les autres cabines dès CE moment
 	# (l'équivalent du contact qui cassait la première bulle de verre).
 	sorcier_entre.emit(s)
@@ -317,10 +310,8 @@ func est_occupee() -> bool:
 ## murs actifs (la porte n'a pas de collision propre : ce sont eux qui
 ## bloquent physiquement l'entrée tant que ouvrir() n'est pas appelé).
 func _appliquer_fermee() -> void:
-	_porte.stop()
-	_porte.frame = _porte.sprite_frames.get_frame_count(_porte.animation) - 1
-	_box.stop()
-	_box.frame = 0
+	# La machine V3 n'a pas de porte : « fermée » = détection coupée et
+	# murs levés, rien à figer côté visuel.
 	_zone_entree.monitoring = false
 	_activer_murs()
 
@@ -382,23 +373,24 @@ func _desactiver_murs() -> void:
 
 
 ## La porte a fini de se fermer : les réceptacles sortent et le panneau
-## apparaît ; le choix de l'emplacement s'ouvre alors.
-func _on_porte_finie() -> void:
-	if etat != Etat.OCCUPIED:
-		return
-	_porte_fermee = true
+## Referme la cabine sur le sorcier : la machine passe devant lui (il
+## disparaît à l'intérieur), le sac est masqué, puis après un court
+## temps mort les réceptacles sortent et le panneau apparaît. La machine
+## V3 n'a pas d'animation de porte : la fermeture est un temps mort,
+## accélérable par le boost comme l'ancienne animation.
+func _fermer_cabine() -> void:
+	_masquer_sac()
+	_box.z_index = Z_MACHINE_DEVANT
+	await get_tree().create_timer(DUREE_FERMETURE / maxf(_vitesse, 0.05)).timeout
+	_cabine_fermee = true
 	_sortir_receptacles()
 	_afficher_icones_panneau()
 
 
-func _fermer_portes() -> void:
-	_porte.play(&"default")           # 0 → 11
-	_box.play_backwards(&"default")   # 11 → 0
-
-
-func _ouvrir_portes() -> void:
-	_porte.play_backwards(&"default") # 11 → 0
-	_box.play(&"default")             # 0 → 11
+## Rouvre la cabine (fin de rituel ou déverrouillage) : rien à animer,
+## la machine V3 n'a pas de porte.
+func _ouvrir_cabine() -> void:
+	_cabine_fermee = false
 
 
 # --- Réceptacles, icônes ---
@@ -494,7 +486,7 @@ func _estomper(icone: AnimatedSprite2D, cible: float, cacher: bool) -> void:
 func _cible_vitesse() -> float:
 	if sorcier == null or not is_instance_valid(sorcier):
 		return 1.0
-	if etat == Etat.OCCUPIED and _porte_fermee:
+	if etat == Etat.OCCUPIED and _cabine_fermee:
 		return 1.0
 	for t in range(3):
 		if _appuye[t]:
@@ -513,10 +505,8 @@ func _actualiser_vitesse(delta: float) -> void:
 ## Applique le facteur courant : sprites animés du rituel (porte, ombre,
 ## explosion, bras, réceptacles) et tweens de glissement en cours.
 func _appliquer_vitesse() -> void:
-	_porte.speed_scale = _vitesse
 	_box.speed_scale = _vitesse
 	_explosion.speed_scale = _vitesse
-	_bras.speed_scale = _vitesse
 	for p in _receptacles:
 		p.anim_sprite.speed_scale = _vitesse
 	for t in _tweens_receptacles:
@@ -626,45 +616,34 @@ func _verifier_fin_confirmation() -> void:
 
 func _demarrer_installation() -> void:
 	etat = Etat.INSTALLING
-	_marque_30 = false
-	_marque_63 = false
-	_marque_86 = false
 	# Le réceptacle arrive PLEIN : l'icône apparaît à son centre et les 4
 	# pixels d'angle passent à l'état plein (règle design, ticket #16).
 	_receptacle.visible = true
 	_receptacle.set_attaque(_type_choisi)
 	_receptacle.set_munitions(4)
-	_bras.frame = 0
-	_bras.play(_anim_bras(_emplacement_choisi))
+	# Pose différée : temps mort accélérable (l'ancien bras robotisé
+	# avait cette durée pour porter et descendre le réceptacle ; la
+	# chorégraphie complète de chaîne arrive au ticket #4).
+	await get_tree().create_timer(DUREE_INSTALLATION / maxf(_vitesse, 0.05)).timeout
+	_terminer_installation()
 
 
-func _surveiller_bras() -> void:
-	var f := _bras.frame
-	if f >= 30 and not _marque_30:
-		_marque_30 = true
-		_receptacle.visible = false
-	if f >= 63 and not _marque_63:
-		_marque_63 = true
-		# Cohérence visuelle : l'ancienne icône de l'emplacement quitte la scène à
-		# la frame 63 ; la nouvelle n'arrive qu'à la frame 83 (ci-dessous).
-		_receptacles[_emplacement_choisi].set_spell({})
-		# L'ancien sort a quitté l'emplacement : les lumières ont fini leur rôle
-		# (on masque les trois, une lumière secondaire à moitié allumée ne
-		# doit pas rester affichée).
-		for lumiere in _boutons_lumiere:
-			lumiere.visible = false
-	if f >= 86 and not _marque_86:
-		_marque_86 = true
-		_receptacles[_emplacement_choisi].set_spell({
-			"attack_type": _type_choisi,
-			"attack_tier": _tier_choisi,
-		})
-		_poser_icone(_icones_panneau[_emplacement_choisi], _type_choisi, true)
-
-
-func _on_bras_finie() -> void:
+## La pose est faite : échange des icônes (l'ancienne quitte
+## l'emplacement, la nouvelle s'y installe — visible immédiat, plus de
+## marques de frames du bras), la vitrine se vide, puis repli.
+func _terminer_installation() -> void:
 	if etat != Etat.INSTALLING:
 		return
+	_receptacles[_emplacement_choisi].set_spell({})
+	_receptacles[_emplacement_choisi].set_spell({
+		"attack_type": _type_choisi,
+		"attack_tier": _tier_choisi,
+	})
+	_poser_icone(_icones_panneau[_emplacement_choisi], _type_choisi, true)
+	_receptacle.visible = false
+	# Les lumières ont fini leur rôle : on masque les trois.
+	for lumiere in _boutons_lumiere:
+		lumiere.visible = false
 	etat = Etat.RETRACTING
 	_masquer_icones_panneau()
 	# On attend que les réceptacles soient complètement rentrés avant d'ouvrir
@@ -676,7 +655,7 @@ func _on_bras_finie() -> void:
 		sorcier.set_attack(_emplacement_choisi, _type_choisi, _tier_choisi)
 		sorcier.cabin_lock = false
 		sort_installe.emit(sorcier, _emplacement_choisi, _type_choisi, _tier_choisi)
-	_ouvrir_portes()
+	_ouvrir_cabine()
 	# La porte s'ouvre : le sac du sorcier réapparaît.
 	_afficher_sac()
 	_desactiver_murs()
@@ -691,9 +670,9 @@ func _sac_du_sorcier() -> Node2D:
 
 ## Masque le sac dès que la fermeture de la porte atteint l'avant-
 ## dernière frame (le sac n'a plus à être visible depuis l'extérieur).
-func _maj_sac() -> void:
+func _masquer_sac() -> void:
 	var sac := _sac_du_sorcier()
-	if sac != null and sac.visible and _porte.frame >= _frame_sac_cache:
+	if sac != null:
 		sac.visible = false
 
 
@@ -716,8 +695,8 @@ func _on_body_exited(body: Node2D) -> void:
 	if etat == Etat.DONE and body == sorcier:
 		etat = Etat.INERT
 		_reinitialiser_vitesse()
-		# Le sorcier est sorti : la porte retrouve son z_index de base.
-		_porte.z_index = _z_porte_base
+		# Le sorcier est sorti : la machine retrouve son z_index de base.
+		_box.z_index = _z_machine_base
 		sorcier_sorti.emit(body as Sorcerer)
 
 
@@ -744,12 +723,6 @@ func _tier_projete(emplacement: int, attack_type: int) -> int:
 	projected[emplacement] = {"attack_type": attack_type, "attack_tier": 0}
 	return SpellRules.compute_tier(projected, attack_type)
 
-
-func _anim_bras(emplacement: int) -> StringName:
-	match emplacement:
-		0: return &"bras_fossil"
-		1: return &"bras_energie"
-		_: return &"bras_tainted"
 
 
 func _action(emplacement: int) -> PlayerInput.Action:

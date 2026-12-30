@@ -22,9 +22,9 @@ autorité sur le nommage ; ce document fait autorité sur la structure).
 | `ZoneEntree` | `Area2D` | Détection de l'entrée d'un sorcier |
 | `Murs` | `Node2D` | Conteneur des murs physiques générés |
 | `Receptacle Fossil` / `Receptacle energy` / `Receptacle tainted` | instances | Les 3 réceptacles des emplacements d'attaque à l'entrée |
-| `AnimatedSprite2D_box` | `AnimatedSprite2D` | Corps/caisson de la cabine |
-| `AnimatedSprite2D_porte` | `AnimatedSprite2D` | Porte (animée, refermée pendant un rituel) |
-| `AnimatedSprite2D_bras` | `AnimatedSprite2D` | Bras robotisé qui installe le power-up |
+| `AnimatedSprite2D_box` | `AnimatedSprite2D` | Machine V3 (12 frames quasi identiques : 1 px de veille, boucle) |
+| `AnimatedSprite2D_chaine` | `AnimatedSprite2D` | Chaîne/tapis (4 frames, boucle lente) qui livrera les réceptacles |
+| `AnimatedSprite2D_retrait` | `AnimatedSprite2D` | Anim de retrait (24 frames, masquée, ticket #5) |
 | `AnimatedSprite2D_explosion` | `AnimatedSprite2D` | Explosion du rituel |
 | `Receptacle` | instance de `receptacle_visuel.tscn` | Réceptacle V3 (cadre + icône centrale + 4 pixels d'angle = munitions) où repose le power-up |
 | `BoutonsLumiere/BoutonLumiere_fossil|energy|tainted` | `AnimatedSprite2D` | Boutons de choix de l'emplacement (chacun avec un enfant `Icone`) |

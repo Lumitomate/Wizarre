@@ -124,7 +124,7 @@ func _ready() -> void:
 
 func _physics_process(_delta: float) -> void:
 	step += 1
-	var porte := inst.get_node("AnimatedSprite2D_porte") as AnimatedSprite2D
+	var machine := inst.get_node("AnimatedSprite2D_box") as AnimatedSprite2D
 	var explosion := inst.get_node("AnimatedSprite2D_explosion") as AnimatedSprite2D
 
 	# --- Mise en place ---
@@ -147,8 +147,8 @@ func _physics_process(_delta: float) -> void:
 			if (inst.get_node(n) as AnimatedSprite2D).frame != 0:
 				lueurs_vides = false
 		_check(lueurs_vides, "les 3 lumières démarrent sur la frame vide")
-		_check(porte.z_index == 0,
-			"porte au z_index de base tant que le sorcier n'est pas dedans")
+		_check(machine.z_index == 0,
+			"machine au z_index de base tant que le sorcier n'est pas dedans")
 
 	# --- Entrée par détection physique réelle ---
 	if step == 8:
@@ -158,10 +158,10 @@ func _physics_process(_delta: float) -> void:
 		_check(inst.etat == Cabin.Etat.OCCUPIED,
 			"la détection physique fait entrer le sorcier (OCCUPIED)")
 		_check(sorcier.cabin_lock, "le sorcier est verrouillé (cabin_lock)")
-		_check(porte.z_index == Cabin.Z_PORTE_DEVANT,
-			"la porte passe devant le sorcier enfermé")
-		_check(sorcier.get_node("SacManager").visible,
-			"le sac est encore visible pendant la fermeture")
+		_check(machine.z_index == Cabin.Z_MACHINE_DEVANT,
+			"la machine passe devant le sorcier enfermé")
+		_check(not sorcier.get_node("SacManager").visible,
+			"le sac est caché dès la fermeture de la machine")
 		var au_repos := true
 		for i in range(3):
 			if absf(_receptacle(i).position.y - _positions_receptacles[i].y) > 0.5:
@@ -226,8 +226,8 @@ func _physics_process(_delta: float) -> void:
 	# --- Les réceptacles se replient AVANT l'ouverture de la porte ---
 	if not _retract_verifie and inst.etat == Cabin.Etat.RETRACTING:
 		_retract_verifie = true
-		_check(porte.frame == 11,
-			"la porte reste fermée pendant que les receptacles se replient")
+		_check(machine.z_index == Cabin.Z_MACHINE_DEVANT,
+			"la machine reste devant pendant le repli des réceptacles")
 		_check(not sorcier.get_node("SacManager").visible,
 			"le sac reste caché pendant le repli")
 
@@ -260,8 +260,8 @@ func _physics_process(_delta: float) -> void:
 
 	if _done_verifie and not _inert_verifie and inst.etat == Cabin.Etat.INERT:
 		_inert_verifie = true
-		_check(porte.z_index == 0,
-			"le z_index de la porte revient à sa base après la sortie")
+		_check(machine.z_index == 0,
+			"le z_index de la machine revient à sa base après la sortie")
 		# Cabine sans objet : inerte.
 		inst_vide.entrer(sorcier)
 		_check(inst_vide.etat == Cabin.Etat.ACTIVE,
@@ -276,12 +276,7 @@ func _physics_process(_delta: float) -> void:
 	# --- Cabine verrouillée : fermée de base, entrée refusée ---
 	if _inert_verifie and not _verrou_ferme_verifie:
 		_verrou_ferme_verifie = true
-		var porte_verrou := inst_verrou.get_node("AnimatedSprite2D_porte") as AnimatedSprite2D
 		_check(inst_verrou.verrouillee, "cabine verrouillée : verrouillee vrai")
-		_check(porte_verrou.frame == porte_verrou.sprite_frames.get_frame_count(porte_verrou.animation) - 1,
-			"cabine verrouillée : porte fermée de base")
-		_check((inst_verrou.get_node("AnimatedSprite2D_box") as AnimatedSprite2D).frame == 0,
-			"cabine verrouillée : ombre fermée")
 		_check(not inst_verrou.get_node("ZoneEntree").monitoring,
 			"cabine verrouillée : détection d'entrée coupée")
 		var objet_verrou := _trouver_objet(inst_verrou)
@@ -290,20 +285,14 @@ func _physics_process(_delta: float) -> void:
 		inst_verrou.entrer(sorcier)
 		_check(inst_verrou.etat == Cabin.Etat.ACTIVE,
 			"cabine verrouillée : entrer() est refusé")
-		# Déverrouillage : les portes s'ouvrent tout de suite.
+		# Déverrouillage : plus d'animation de porte en V3, le sorcier
+		# entre aussitôt (la détection physique fait le reste).
 		inst_verrou.ouvrir()
 		_check(not inst_verrou.verrouillee, "ouvrir() déverrouille la cabine")
 		_check(inst_verrou.get_node("ZoneEntree").monitoring,
 			"ouvrir() réarme la détection d'entrée")
-
-	# Les portes s'ouvrent par animation : on attend qu'elles soient
-	# arrivées à bout, puis le sorcier peut entrer.
-	if _verrou_ferme_verifie and not _verrou_ouvert_verifie:
-		var porte_verrou := inst_verrou.get_node("AnimatedSprite2D_porte") as AnimatedSprite2D
-		if porte_verrou.frame == 0:
-			_verrou_ouvert_verifie = true
-			_check(true, "ouvrir() ouvre les portes jusqu'au bout")
-			sorcier.global_position = inst_verrou.position + Vector2(-22.5, 20.0)
+		_verrou_ouvert_verifie = true
+		sorcier.global_position = inst_verrou.position + Vector2(-22.5, 20.0)
 
 	if _verrou_ouvert_verifie and not _verrou_occup_verifie:
 		if inst_verrou.etat == Cabin.Etat.OCCUPIED:

@@ -305,6 +305,23 @@ func ouvrir() -> void:
 	_ouvrir_cabine()
 
 
+## MODE TEST : remet la cabine en service pour un nouveau rituel —
+## l'ancien objet est libéré, un NOUVEAU est tiré (type aléatoire) et
+## l'état repasse à ACTIVE. Utilisée par le mode test retrait du magasin
+## intro (mode_test_retrait) pour enchaîner les remplacements.
+func rearmer() -> void:
+	if objet != null and is_instance_valid(objet):
+		objet.queue_free()
+	objet = null
+	var spawner := get_node_or_null("SpawnerObjet")
+	if spawner != null:
+		spawner.chosen_object_type = -1
+		spawner.spawn_object()
+	etat = Etat.ACTIVE
+	_zone_entree.monitoring = true
+	_liberer_gares()
+
+
 ## Scelle la cabine pour toute la visite (règle « un seul objet par
 ## visite » du magasin classique) : l'entrée est bloquée (murs +
 ## détection coupée) et la porte SE FERME AVEC SON ANIMATION — feedback

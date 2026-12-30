@@ -79,6 +79,11 @@ func _ready() -> void:
 	for couloir: int in _couloirs_actifs:
 		var cabine := _cabine(couloir) as Cabin
 		cabine.sort_installe.connect(_on_cabine_installee.bind(couloir))
+		if mode_test_retrait:
+			# En mode test : la cabine se RE-ARME à chaque sortie du
+			# sorcier (nouvel objet, état ACTIVE) — les rituels de
+			# remplacement s'enchaînent sans quitter la boutique.
+			cabine.sorcier_sorti.connect(cabine.rearmer)
 	# Porte de sortie : la traversée emmène tout le monde au niveau 1.
 	if not $ShopDoor.shop_entered.is_connected(_on_shop_door_shop_entered):
 		$ShopDoor.shop_entered.connect(_on_shop_door_shop_entered)
@@ -126,14 +131,22 @@ func _sceller_zone(debut: Vector2i, fin: Vector2i) -> void:
 
 
 ## Vide les 3 emplacements du sorcier (aucun sort, aucune icône, emplacement désélectionné).
+## MODE TEST du retrait (case à cocher dans l'inspector du magasin) :
+## chaque arrivée dans l'intro remet UN sort aléatoire dans UN
+## emplacement aléatoire, et les cabines se re-arment à chaque sortie —
+## pour tester le remplacement de réceptacles en boucle (ticket #19).
+@export var mode_test_retrait := false
+
+
 func _vider_emplacements(player: Sorcerer) -> void:
 	player.spells = {0: {}, 1: {}, 2: {}}
 	player.selected_emplacement = -1
-	# MODE TEST (WIZARDE_TEST_RETRAIT=1) : le sorcier arrive quand même
+	# MODE TEST (case Mode Test Retrait dans l'inspector du magasin) : le
+	# sorcier arrive quand même
 	# avec UN sort ALÉATOIRE dans UN emplacement ALÉATOIRE — pour tester
 	# le retrait d'un réceptacle en place (ticket #19) sans passer par un
 	# premier rituel. Inactif par défaut : l'intro vide les emplacements.
-	if OS.get_environment("WIZARDE_TEST_RETRAIT") != "":
+	if mode_test_retrait:
 		var emplacement_aleatoire := randi_range(0, 2)
 		var type_aleatoire: GlobalEnum.AttackType = ATTAQUES_INTRO.pick_random()
 		player.set_attack(emplacement_aleatoire, type_aleatoire, 0)

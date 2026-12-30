@@ -123,7 +123,10 @@ func _physics_process(_delta: float) -> void:
 	# son rectangle sont AU-DESSUS de lui ---
 	if not _contact_verifie and not _z_pause_verifie \
 			and inst._phase_retrait == 2 and not retrait.is_playing():
-		if voyageur.visible and voyageur.z_index < retrait.z_index:
+		# L'icône du NOUVEAU (z racine + 2) doit rester SOUS le cadre de
+		# l'ANCIEN (z racine + 1).
+		if voyageur.visible and voyageur.z_index + 2 \
+				< _receptacle(0).z_index + 1:
 			_z_pause_verifie = true
 			_check(true,
 				"pendant la pause, l'ancien et son rectangle sont AU-DESSUS du nouveau")

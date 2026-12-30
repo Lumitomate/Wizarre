@@ -74,6 +74,11 @@ const DUREE_FERMETURE := 0.35
 ## chaîne (s) — vitesse fixe : le déplacement suit le bouton du joueur,
 ## pas le boost. RÉGLABLE DANS L'INSPECTOR.
 @export var duree_glissement: float = 0.4
+## Distance en px parcourue visuellement par le motif de la chaîne pour
+## une boucle complète de son animation (mesuré sur les PNG : 1 px par
+## frame × 4 frames). Sert à caler la vitesse de la chaîne sur celle du
+## voyageur. RÉGLABLE DANS L'INSPECTOR.
+@export var pixels_chaine_par_boucle := 4.0
 ## Durée de la descente en maintien (s), de la chaîne à l'emplacement —
 ## c'est le signal du joueur : JAMAIS accélérée par le boost. RÉGLABLE
 ## DANS L'INSPECTOR.
@@ -438,6 +443,7 @@ func _arreter_choregraphie() -> void:
 		_tween_chore.kill()
 	_tween_chore = null
 	_choregraphie = Choregraphie.AUCUNE
+	_chaine.speed_scale = 1.0
 	_chaine.pause()
 
 
@@ -456,20 +462,44 @@ func _lancer_transport(cible: Vector2, emplacement: int) -> void:
 	if _receptacle.position.distance_squared_to(cible) < 0.01:
 		_transport_termine()
 		return
-	if cible.x >= _receptacle.position.x:
-		_chaine.play(&"default")
-	else:
-		_chaine.play_backwards(&"default")
 	_choregraphie = Choregraphie.GLISSEMENT
 	# Mouvement EN L : d'abord l'axe vertical (jusqu'à la hauteur de la
 	# cible), puis l'axe horizontal — l'angle droit reste visible quel
 	# que soit le point de départ.
+	var dxy := cible - _receptacle.position
+	var longueur := dxy.length()
+	# Vitesse constante sur tout le trajet : la chaîne peut s'y caler.
+	var vitesse_voyageur := longueur / duree_glissement
 	_tween_chore = create_tween()
-	_tween_chore.tween_property(_receptacle, "position:y", cible.y,
-		duree_glissement)
-	_tween_chore.tween_property(_receptacle, "position:x", cible.x,
-		duree_glissement)
+	# Jambe verticale : le voyageur n'est pas encore porté par la
+	# chaîne, elle reste à l'arrêt.
+	if absf(dxy.y) > 0.01:
+		_tween_chore.tween_property(_receptacle, "position:y", cible.y,
+			duree_glissement * absf(dxy.y) / longueur)
+	# Jambe horizontale : la chaîne défile dans le MÊME sens que le
+	# voyageur, à sa vitesse exacte (play = motif vers la gauche).
+	if absf(dxy.x) > 0.01:
+		_tween_chore.tween_callback(_demarrer_chaine.bind(
+			dxy.x < 0.0, vitesse_voyageur))
+		_tween_chore.tween_property(_receptacle, "position:x", cible.x,
+			duree_glissement * absf(dxy.x) / longueur)
 	_tween_chore.finished.connect(_transport_termine, CONNECT_ONE_SHOT)
+
+
+## Démarre la chaîne dans le sens du voyageur et à sa vitesse exacte :
+## le motif des frames avance de `pixels_chaine_par_boucle` px par
+## boucle, on ajuste donc `speed_scale` pour que le défilement du motif
+## (en px/s, à l'échelle du nœud) égale la vitesse du voyageur.
+func _demarrer_chaine(vers_la_gauche: bool, vitesse_voyageur: float) -> void:
+	var frames := _chaine.sprite_frames
+	var vitesse_chaine := pixels_chaine_par_boucle \
+		* frames.get_animation_speed(&"default") \
+		/ frames.get_frame_count(&"default") * _chaine.scale.x
+	_chaine.speed_scale = vitesse_voyageur / maxf(vitesse_chaine, 0.01)
+	if vers_la_gauche:
+		_chaine.play(&"default")
+	else:
+		_chaine.play_backwards(&"default")
 
 
 ## Arrivé au-dessus de l'emplacement : la chaîne s'arrête, et si le

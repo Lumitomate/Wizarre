@@ -36,6 +36,8 @@ var _explosion_vu := false
 var _voyageur_verifie := false
 var _parking_verifie := false
 var _marker1_verifie := false
+var _depart_glisse := 0.0
+var _chaine_verifie := false
 var _glisse_lance := false
 var _glisse_verifie := false
 var _y_sur_chaine := 0.0
@@ -244,13 +246,26 @@ func _physics_process(_delta: float) -> void:
 		_parking_verifie = true
 		_check(true, "le voyageur se parque au marker 2 après l'angle du marker 1")
 		# Un appui : glissement vers l'emplacement 0.
+		_depart_glisse = voyageur.position.x
 		inst.appui_bouton(0, true)
 		_glisse_lance = true
 
-	if _glisse_lance and not _glisse_verifie:
+	if _glisse_lance and not _chaine_verifie:
+		# La chaîne défile à la vitesse du voyageur : speed_scale = la
+		# vitesse du voyageur (px/s) divisée par sa vitesse propre
+		# (pixels_par_boucle × fps / nb frames).
 		if chaine.is_playing():
-			_check(true, "la chaîne s'anime pendant le glissement")
-
+			var frames: SpriteFrames = chaine.sprite_frames
+			var vitesse_chaine := inst.pixels_chaine_par_boucle \
+				* frames.get_animation_speed(&"default") \
+				/ frames.get_frame_count(&"default")
+			var distance := absf(_depart_glisse
+				- _positions_receptacles[0].x)
+			var attendu := distance / inst.duree_glissement / vitesse_chaine
+			_check(absf(chaine.speed_scale - attendu) < 1.0,
+				"la vitesse de la chaîne est calée sur le voyageur (%.1f ≈ %.1f)"
+				% [chaine.speed_scale, attendu])
+			_chaine_verifie = true
 	if _glisse_lance and not _glisse_verifie \
 			and absf(voyageur.position.x - _positions_receptacles[0].x) < 0.5:
 		_glisse_verifie = true

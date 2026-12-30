@@ -251,9 +251,13 @@ var _transport_initial := false
 var _position_sur_chaine := Vector2.ZERO
 
 
+var _position_initiale_voyageur := Vector2.ZERO
+
+
 func _ready() -> void:
 	for p in _receptacles:
 		_positions_receptacles.append(p.position)
+	_position_initiale_voyageur = _receptacle.position
 	_z_porte_base = _porte.z_index
 	_frame_sac_cache = maxi(
 		_porte.sprite_frames.get_frame_count(_porte.animation) - 2, 1)
@@ -710,12 +714,13 @@ func _on_retrait_anim_finie() -> void:
 		_retrait.play(&"default")
 	else:
 		# La remontée est finie : l'ancien est déposé à plat sur la
-		# chaîne — il y RESTE, garé, jusqu'à la sortie du sorcier.
+		# chaîne — il y RESTE, garé (devant la chaîne : son z élevé est
+		# conservé, sinon le rail le recouvrirait et on ne le verrait
+		# plus), jusqu'à la sortie du sorcier.
 		_retrait.visible = false
 		_retrait.stop()
 		_retrait.z_index = 6
 		_receptacle.z_index = 7
-		_receptacles[_emplacement_gare].z_index = 0
 		_choregraphie = Choregraphie.AUCUNE
 
 
@@ -1024,7 +1029,10 @@ func _installer(emplacement: int) -> void:
 	_emplacement_choisi = emplacement
 	_type_choisi = objet.item_attack_type
 	_tier_choisi = _tier_projete(emplacement, _type_choisi)
-	_receptacle.visible = false
+	if emplacement != _emplacement_gare:
+		_receptacle.visible = false
+	# (Remplacement : le voyageur RESTE affiché à l'emplacement — c'est
+	# lui qui montre le nouveau sort, l'ancien est parti sur la chaîne.)
 	_charge = [0.0, 0.0, 0.0]
 	_confirmation_en_attente = false
 	_emplacement_en_attente = -1
@@ -1093,18 +1101,23 @@ func _appliquer_ligne(receptacle: Node2D, ligne_globale: float) -> void:
 
 ## Réinitialise le réceptacle garé (fin de son service, à la sortie du
 ## sorcier) : retour à sa place d'éditeur, caché — la prochaine
-## fermeture de porte le fera remonter avec le sort ACTUEL.
+## fermeture de porte le fera remonter avec le sort ACTUEL. Le voyageur,
+## lui, retourne à sa place initiale en état de repos (visible, vide) —
+## prêt pour le prochain rituel.
 func _reinitialiser_emplacement_gare() -> void:
-	if _emplacement_gare < 0:
-		return
-	var receptacle := _receptacles[_emplacement_gare]
-	receptacle.position = _positions_receptacles[_emplacement_gare]
-	receptacle.visible = false
-	receptacle.set_attaque(-1)
-	receptacle.z_index = 0
+	if _emplacement_gare >= 0:
+		var receptacle := _receptacles[_emplacement_gare]
+		receptacle.position = _positions_receptacles[_emplacement_gare]
+		receptacle.visible = false
+		receptacle.set_attaque(-1)
+		receptacle.z_index = 0
+		_emplacement_gare = -1
 	_retrait.z_index = 6
 	_receptacle.z_index = 7
-	_emplacement_gare = -1
+	_receptacle.position = _position_initiale_voyageur
+	_receptacle.visible = true
+	_receptacle.set_attaque(-1)
+	_receptacle.set_munitions(0)
 
 
 func _maj_sac() -> void:

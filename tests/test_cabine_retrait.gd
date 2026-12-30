@@ -157,7 +157,15 @@ func _physics_process(_delta: float) -> void:
 		_check(not retrait.visible,
 			"l'anim de retrait est terminée et cachée")
 
-	# --- Sortie du sorcier : le garé est réinitialisé ---
+	# --- Le garé reste AU-DESSUS de la chaîne tant qu'il est garé ---
+	if _contact_verifie and not _gare_verifie:
+		var gare := _receptacle(0)
+		if gare.z_index > (inst.get_node("AnimatedSprite2D_chaine")
+				as AnimatedSprite2D).z_index:
+			_gare_verifie = true
+			_check(true, "le garé reste AU-DESSUS de la chaîne (pas caché par le rail)")
+
+	# --- Sortie du sorcier : garé réinitialisé + voyageur au repos ---
 	if _gare_verifie and inst.etat == inst.Etat.DONE and not _sortie_lancee:
 		_sortie_lancee = true
 		sorcier.global_position = Vector2(400.0, 20.0)
@@ -169,6 +177,12 @@ func _physics_process(_delta: float) -> void:
 			and gare.position.distance_squared_to(
 				inst._positions_receptacles[0]) < 1.0,
 			"à la sortie du sorcier, le garé est réinitialisé")
+		var voyageur_repos := inst.get_node("Receptacle") as RECEPTACLE_VISUEL
+		_check(voyageur_repos.visible
+			and voyageur.position.distance_squared_to(
+				inst._position_initiale_voyageur) < 1.0
+			and voyageur_repos.type_attaque == -1,
+			"à la sortie, le voyageur est de retour à sa place initiale (repos)")
 		set_physics_process(false)
 		_finir()
 

@@ -356,8 +356,8 @@ func _physics_process(_delta: float) -> void:
 			"la porte reste fermée pendant que les receptacles se replient")
 		_check(not sorcier.get_node("SacManager").visible,
 			"le sac reste caché pendant le repli")
-		_check(not voyageur.visible,
-			"le voyageur a disparu dans l'emplacement")
+		_check(voyageur.visible,
+			"le voyageur RESTE affiché à l'emplacement (il montre le nouveau sort)")
 		var r0 := _receptacle(0) as RECEPTACLE_VISUEL
 		_check(r0.visible and r0.munitions == 1,
 			"le receptacle de l'emplacement 0 affiche le nouveau sort (1 munition)")
@@ -375,8 +375,8 @@ func _physics_process(_delta: float) -> void:
 			"le sac réapparaît à l'ouverture de la porte")
 		_check((voyageur.get_node("Icone") as AnimatedSprite2D).animation == "Icone_AtkL2",
 			"l'icône du voyageur restait celle de l'objet installé")
-		_check(not voyageur.visible,
-			"le voyageur a disparu (entré dans son emplacement)")
+		_check(voyageur.visible,
+			"le voyageur reste affiché à l'emplacement (fin du rituel)")
 		var r0 := _receptacle(0) as RECEPTACLE_VISUEL
 		_check(r0.visible,
 			"le réceptacle garé (emplacement 0) reste sur la chaîne à la fin")

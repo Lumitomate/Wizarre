@@ -750,6 +750,9 @@ func _on_retrait_frame_changed() -> void:
 	# STOP explicite (et non pause()) : la lecture ne peut pas atteindre
 	# la fin avant le contact — la reprise est forcée à la frame 9.
 	if _retrait.frame == 7 and _tween_chore == null:
+		# Frame 8 : PAUSE — le nouveau réceptacle DESCEND JUSQU'À
+		# S'ENFONCER dans la machine (sous la ligne d'encastrément : il se
+		# fait caché par le shader en passant la ligne).
 		# Gel : stop() remet la frame à 0 (frame_changed !) et le
 		# repositionnement à 7 la re-déclenche — sans ce garde, la pause
 		# se re-déclenche elle-même et recurse à l'infini.
@@ -759,7 +762,8 @@ func _on_retrait_frame_changed() -> void:
 		_fige_retrait = false
 		_tween_chore = create_tween()
 		_tween_chore.tween_property(_receptacle, "position",
-			_positions_receptacles[emp], duree_descente)
+			_positions_receptacles[emp] + Vector2(0.0, SORTIE_RECEPTACLES),
+			duree_descente)
 		_tween_chore.finished.connect(_arrivee, CONNECT_ONE_SHOT)
 
 
@@ -1052,10 +1056,10 @@ func _installer(emplacement: int) -> void:
 	_emplacement_choisi = emplacement
 	_type_choisi = objet.item_attack_type
 	_tier_choisi = _tier_projete(emplacement, _type_choisi)
-	if emplacement != _emplacement_gare:
-		_receptacle.visible = false
-	# (Remplacement : le voyageur RESTE affiché à l'emplacement — c'est
-	# lui qui montre le nouveau sort, l'ancien est parti sur la chaîne.)
+	_receptacle.visible = false
+	# (Remplacement : le voyageur vient de S'ENFONCER dans la machine,
+	# caché par la ligne d'encastrément ; l'ancien est parti sur la
+	# chaîne.)
 	_charge = [0.0, 0.0, 0.0]
 	_confirmation_en_attente = false
 	_emplacement_en_attente = -1

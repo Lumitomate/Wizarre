@@ -170,6 +170,10 @@ var _duree_charge := 1.0
 ## dès l'arrivée au-dessus de l'emplacement.
 var _confirmation_en_attente := false
 var _emplacement_en_attente := -1
+## Un repli des réceptacles est en cours : TOUTE réouverture de la
+## porte attend qu'il soit terminé (les réceptacles redescendent
+## toujours AVANT que la porte ne se rouvre).
+var _repli_en_cours := false
 
 var _emplacement_choisi := -1
 var _type_choisi := -1
@@ -443,6 +447,11 @@ func _fermer_cabine() -> void:
 
 
 func _ouvrir_cabine() -> void:
+	# Les réceptacles redescendent TOUJOURS avant que la porte ne se
+	# rouvre — y compris quand l'ouverture vient de l'extérieur
+	# (magasins, plaques de pression).
+	if _repli_en_cours:
+		await _tweens_receptacles[0].finished
 	_porte.play_backwards(&"default")
 	_box.play(&"default")
 
@@ -861,7 +870,9 @@ func _installer(emplacement: int) -> void:
 	_masquer_icones_panneau()
 	# On attend le repli complet avant d'ouvrir la cabine (et libérer le
 	# sorcier).
+	_repli_en_cours = true
 	await _replier_receptacles().finished
+	_repli_en_cours = false
 	etat = Etat.DONE
 	if sorcier != null and is_instance_valid(sorcier):
 		# Le changement RÉEL, juste avant la réouverture des portes.

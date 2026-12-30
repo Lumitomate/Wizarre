@@ -289,8 +289,90 @@ animations = [{
 "duration": 1.0,
 "texture": ExtResource("R24")
 }],
-"loop": 0,
+"loop": 1,
 "name": &"default",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("R1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R8")
+}],
+"loop": 0,
+"name": &"remontee_1",
+"speed": 24.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("R9")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R10")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R11")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R12")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R13")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R14")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R15")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R16")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R17")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R18")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R19")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R20")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R21")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R22")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R23")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R24")
+}],
+"loop": 0,
+"name": &"remontee_2",
 "speed": 24.0
 }]
 
@@ -505,10 +587,11 @@ texture_filter = 1
 sprite_frames = SubResource("SpriteFrames_chaine")
 
 [node name="AnimatedSprite2D_retrait" type="AnimatedSprite2D" parent="." unique_id=962041778]
-visible = false
 z_index = 6
 texture_filter = 1
+position = Vector2(-8.5, -22.5)
 sprite_frames = SubResource("SpriteFrames_retrait")
+frame_progress = 0.9294782
 
 [node name="Receptacle" parent="." unique_id=1922054689 instance=ExtResource("426_rvsc")]
 z_index = 7

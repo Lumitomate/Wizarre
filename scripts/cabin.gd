@@ -73,6 +73,12 @@ const CENTRES_RETRAIT: Array[float] = [
 ]
 ## Centre vertical de la texture de l'anim (33 px / 2).
 const CENTRE_FRAME_RETRAIT := 16.5
+## L'emplacement pour lequel l'artiste a calé l'anim de retrait (le
+## tainted) : les autres se décalent horizontalement par rapport à lui.
+const EMPLACEMENT_RETRAIT_REFERENCE := 2
+## La position de l'anim de retrait posée dans l'éditeur (le calage de
+## l'artiste pour l'emplacement de référence), capturée au démarrage.
+var _position_retrait_reference := Vector2.ZERO
 ## Décalage entre le centre du sprite « retrait » (17x33) et le centre
 ## du réceptacle qu'il recouvre : aligne le réceptacle dessiné dans
 ## l'anim sur le réceptacle réel de l'emplacement occupé. RÉGLABLE DANS
@@ -270,6 +276,7 @@ func _ready() -> void:
 	for p in _receptacles:
 		_positions_receptacles.append(p.position)
 	_position_initiale_voyageur = _receptacle.position
+	_position_retrait_reference = _retrait.position
 	_z_porte_base = _porte.z_index
 	_frame_sac_cache = maxi(
 		_porte.sprite_frames.get_frame_count(_porte.animation) - 2, 1)
@@ -694,7 +701,11 @@ func _lancer_retrait(emplacement: int) -> void:
 	_emplacement_sur_chaine = emplacement
 	_emplacement_gare = emplacement
 	_phase_retrait = 1
-	_retrait.position = _receptacles[emplacement].position + offset_retrait
+	# L'anim est calée par l'artiste pour l'emplacement tainted ; pour
+	# les autres, décalage HORIZONTAL seulement (le Y reste son réglage).
+	_retrait.position = _position_retrait_reference + Vector2(
+		_receptacles[emplacement].position.x
+		- _receptacles[EMPLACEMENT_RETRAIT_REFERENCE].position.x, 0.0)
 	_retrait.speed_scale = _retrait.sprite_frames.get_frame_count(&"default") \
 		/ maxf(_retrait.sprite_frames.get_animation_speed(&"default")
 			* duree_retrait, 0.01)
@@ -766,11 +777,13 @@ func _on_retrait_frame_changed() -> void:
 	if emp < 0:
 		return
 	# Le réceptacle réel SUIT le dessin : il reste dans le rectangle.
+	# RELATIF à la frame 1 (l'alignement initial à l'emplacement) :
+	# indépendant du calage de l'anim posée par l'artiste.
 	var frame_originale := _retrait.frame
 	if _retrait.animation == &"remontee_2":
 		frame_originale += 8
-	_receptacles[emp].position = _retrait.position + Vector2(0.0,
-		CENTRES_RETRAIT[frame_originale] - CENTRE_FRAME_RETRAIT)
+	_receptacles[emp].position = _positions_receptacles[emp] + Vector2(0.0,
+		CENTRES_RETRAIT[frame_originale] - CENTRES_RETRAIT[0])
 	# Frame 8 : PAUSE — le nouveau réceptacle descend prendre sa place
 	# pendant que l'ancien est figé au centre du carré de la frame 8.
 	# STOP explicite (et non pause()) : la lecture ne peut pas atteindre

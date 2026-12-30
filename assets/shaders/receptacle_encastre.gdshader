@@ -1,5 +1,5 @@
 shader_type canvas_item;
-render_mode world_vertexcoords;
+render_mode world_vertex_coords;
 
 // Ligne d'occlusion de la machine : tout ce que le réceptacle dessine
 // SOUS cette hauteur (coordonnées monde) est effacé — il s'enfonce

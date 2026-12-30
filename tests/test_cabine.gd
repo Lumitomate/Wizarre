@@ -226,7 +226,6 @@ func _physics_process(_delta: float) -> void:
 			"le voyageur apparaît PLEIN (pas encore assigné)")
 		_check(not sorcier.get_node("SacManager").visible,
 			"le sac a disparu à l'avant-dernière frame de fermeture")
-		print("DEBUG receptacles:", _receptacle(2).position, " base: ", _positions_receptacles[2], " etat: ", inst.etat)
 		# Puis il rejoint son parking sur la chaîne (marker 1).
 
 	# --- Glissement le long de la chaîne (chaîne animée) ---

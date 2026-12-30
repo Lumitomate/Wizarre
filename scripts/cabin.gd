@@ -506,9 +506,17 @@ func _maj_boutons_lumiere() -> void:
 
 
 func _sortir_receptacles() -> Tween:
+	# Compte d'abord : créer un tween sans aucun Tweener et l'abandonner
+	# laisse un tween vide actif (Godot gémît « started with no Tweeners »
+	# à chaque frame).
+	var a_monter := 0
+	for i in range(3):
+		if not sorcier.spells.get(i, {}).is_empty():
+			a_monter += 1
+	if a_monter == 0:
+		return null
 	var t := create_tween()
 	t.set_parallel(true)
-	var a_monter := 0
 	for i in range(3):
 		var receptacle := _receptacles[i]
 		var sort: Dictionary = sorcier.spells.get(i, {})
@@ -523,11 +531,6 @@ func _sortir_receptacles() -> Tween:
 		t.tween_property(receptacle, "position",
 			_positions_receptacles[i] + Vector2(0.0, -SORTIE_RECEPTACLES),
 			DUREE_SORTIE_RECEPTACLES).set_delay(float(i) * DECALAGE_RECEPTACLES)
-		a_monter += 1
-	# Rien à monter (aucun sort) : pas de tween du tout (sinon Godot
-	# gémît « started with no Tweeners »).
-	if a_monter == 0:
-		return null
 	_tweens_receptacles = [t]
 	return t
 

@@ -51,6 +51,19 @@
 [ext_resource type="Texture2D" uid="uid://bwwkdjis4bjiw" path="res://assets/sprites/Magasin/BulleV2/BulleV2_BoutonLumiere/BulleV2_BoutonT_Lumi_5.png" id="411_fj7da"]
 [ext_resource type="Texture2D" uid="uid://cxiuyics6iqvg" path="res://assets/sprites/Magasin/BulleV2/BulleV2_BoutonLumiere/BulleV2_BoutonT_Lumi_6.png" id="412_iu1wm"]
 [ext_resource type="PackedScene" path="res://scenes/entities/players/sac/receptacle/receptacle_visuel.tscn" id="426_rvsc"]
+[ext_resource type="Texture2D" uid="uid://wm2xk3wr8wix" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Ouverture/BulleV2_Porte_Ouverture/BulleV2_Porte_Ouverture_V2_1.png" id="porte_1"]
+[ext_resource type="Texture2D" uid="uid://b8aa8d25omp4o" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Ouverture/BulleV2_Porte_Ouverture/BulleV2_Porte_Ouverture_V2_2.png" id="porte_2"]
+[ext_resource type="Texture2D" uid="uid://brj342e860mka" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Ouverture/BulleV2_Porte_Ouverture/BulleV2_Porte_Ouverture_V2_3.png" id="porte_3"]
+[ext_resource type="Texture2D" uid="uid://b7n4bbm2sj6s5" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Ouverture/BulleV2_Porte_Ouverture/BulleV2_Porte_Ouverture_V2_4.png" id="porte_4"]
+[ext_resource type="Texture2D" uid="uid://bysqq21i7arns" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Ouverture/BulleV2_Porte_Ouverture/BulleV2_Porte_Ouverture_V2_5.png" id="porte_5"]
+[ext_resource type="Texture2D" uid="uid://myp3hui7ktsc" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Ouverture/BulleV2_Porte_Ouverture/BulleV2_Porte_Ouverture_V2_6.png" id="porte_6"]
+[ext_resource type="Texture2D" uid="uid://dne2x86og8m66" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Ouverture/BulleV2_Porte_Ouverture/BulleV2_Porte_Ouverture_V2_7.png" id="porte_7"]
+[ext_resource type="Texture2D" uid="uid://ycr788oxkboy" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Ouverture/BulleV2_Porte_Ouverture/BulleV2_Porte_Ouverture_V2_8.png" id="porte_8"]
+[ext_resource type="Texture2D" uid="uid://bsepckokt4cy4" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Ouverture/BulleV2_Porte_Ouverture/BulleV2_Porte_Ouverture_V2_9.png" id="porte_9"]
+[ext_resource type="Texture2D" uid="uid://djsjhr13i5wuo" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Ouverture/BulleV2_Porte_Ouverture/BulleV2_Porte_Ouverture_V2_10.png" id="porte_10"]
+[ext_resource type="Texture2D" uid="uid://cv1gbqtqdr41x" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Ouverture/BulleV2_Porte_Ouverture/BulleV2_Porte_Ouverture_V2_11.png" id="porte_11"]
+[ext_resource type="Texture2D" uid="uid://lf5y70rpw735" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Ouverture/BulleV2_Porte_Ouverture/BulleV2_Porte_Ouverture_V2_12.png" id="porte_12"]
+
 [ext_resource type="Texture2D" uid="uid://chrdos1mic6dp" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Chaine/BulleV3_Chaine_1.png" id="431_c1"]
 [ext_resource type="Texture2D" uid="uid://exin5sjj5mrc" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Chaine/BulleV3_Chaine_2.png" id="432_c2"]
 [ext_resource type="Texture2D" uid="uid://baidbblgn55y4" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Chaine/BulleV3_Chaine_3.png" id="433_c3"]
@@ -94,6 +107,61 @@
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_702tw"]
 size = Vector2(39, 57)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_porte"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("porte_12")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("porte_11")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("porte_10")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("porte_9")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("porte_8")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("porte_7")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("porte_6")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("porte_5")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("porte_4")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("porte_3")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("porte_2")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("porte_1")
+}],
+"loop": 0,
+"name": &"default",
+"speed": 12.0
+}]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_702tw"]
 animations = [{
@@ -443,6 +511,11 @@ texture_filter = 1
 sprite_frames = SubResource("SpriteFrames_702tw")
 autoplay = "default"
 
+[node name="AnimatedSprite2D_porte" type="AnimatedSprite2D" parent="."]
+texture_filter = 1
+sprite_frames = SubResource("SpriteFrames_porte")
+frame = 0
+
 [node name="AnimatedSprite2D_chaine" type="AnimatedSprite2D" parent="." unique_id=2022949453]
 z_index = 6
 texture_filter = 1
@@ -457,7 +530,7 @@ sprite_frames = SubResource("SpriteFrames_retrait")
 
 [node name="Receptacle" parent="." unique_id=1922054689 instance=ExtResource("426_rvsc")]
 z_index = 5
-position = Vector2(16, -12)
+position = Vector2(15, -12)
 
 [node name="AnimatedSprite2D_explosion" type="AnimatedSprite2D" parent="." unique_id=221593350]
 z_index = 6

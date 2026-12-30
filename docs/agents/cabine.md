@@ -23,6 +23,7 @@ autorité sur le nommage ; ce document fait autorité sur la structure).
 | `Murs` | `Node2D` | Conteneur des murs physiques générés |
 | `Receptacle Fossil` / `Receptacle energy` / `Receptacle tainted` | instances | Les 3 réceptacles des emplacements d'attaque à l'entrée |
 | `AnimatedSprite2D_box` | `AnimatedSprite2D` | Machine V3 (12 frames quasi identiques : 1 px de veille, boucle) |
+| `AnimatedSprite2D_porte` | `AnimatedSprite2D` | Porte V2 (12 frames, refermée pendant le rituel — pas encore de porte V3 dessinée) |
 | `AnimatedSprite2D_chaine` | `AnimatedSprite2D` | Chaîne/tapis (4 frames, boucle lente) qui livrera les réceptacles |
 | `AnimatedSprite2D_retrait` | `AnimatedSprite2D` | Anim de retrait (24 frames, masquée, ticket #5) |
 | `AnimatedSprite2D_explosion` | `AnimatedSprite2D` | Explosion du rituel |

@@ -3,7 +3,7 @@ extends Node
 ## fixtures sont des cabines (Cabin) tenant chacune un objet de type
 ## DISTINCT, et la règle « UN SEUL OBJET PAR VISITE » — dès qu'un
 ## sorcier entre dans une cabine, les deux autres sont scellées (objet
-## retiré, entrée bloquée, scellée instantanément, sans porte animée (V3)).
+## retiré, entrée bloquée, porte refermée avec son animation).
 ## Lancé : godot --headless res://tests/test_shop_classique.tscn
 
 var inst: Node
@@ -27,10 +27,10 @@ func _ready() -> void:
 	holder.add_child(inst)
 
 
-func _scellee(cabine: Cabin) -> bool:
-	# V3 : la machine n'a pas de porte animée — le scellement est un état
-	# (verrouillée + murs), il s'applique instantanément.
-	return cabine.verrouillee
+func _porte_fermee(cabine: Cabin) -> bool:
+	var porte: AnimatedSprite2D = cabine.get_node("AnimatedSprite2D_porte")
+	var derniere := porte.sprite_frames.get_frame_count(porte.animation) - 1
+	return not porte.is_playing() and porte.frame >= derniere
 
 
 func _physics_process(_delta: float) -> void:
@@ -69,12 +69,14 @@ func _physics_process(_delta: float) -> void:
 		print(">>> entrée du sorcier dans la cabine 0")
 		cabines[0].sorcier_entre.emit(null)
 	if step == 9:
-		# V3 : le scellement est instantané (pas de porte animée) — il est
-		# déjà appliqué 2 ticks après l'entrée, sans état transitoire.
+		# La fermeture est ANIMÉE, pas instantanée : 2 ticks après le
+		# scellement, la porte ne peut pas avoir atteint sa dernière frame
+		# (l'anim dure 1 s — insensible à la charge, contrairement à un
+		# check « en cours » à un step fixe, fragile en parallèle).
 		for nom: String in ["Cabine2", "Cabine3"]:
 			var cabine: Cabin = inst.get_node(nom)
-			assert(cabine.verrouillee,
-				nom + " : scellée instantanément (V3 sans porte animée)")
+			_check(not _porte_fermee(cabine),
+				nom + " : fermeture ANIMÉE (pas déjà fermée 2 ticks après)")
 		# Règle de sortie : rituel en cours → la sortie se referme.
 		var sortie: Node = inst.get_node("ShopDoor")
 		var zone_sortie: CollisionShape2D = sortie.get_node("CollisionShape2D")
@@ -82,7 +84,7 @@ func _physics_process(_delta: float) -> void:
 			"la sortie est FERMÉE pendant le rituel")
 	if step == 7:
 		# Les deux autres cabines sont scellées TÔT (dès l'entrée) :
-		# inertes, entrée coupée, verrouillées, scellées d'emblée (V3),
+		# inertes, entrée coupée, verrouillées, porte en cours de fermeture,
 		# objet CONSERVÉ (visible devant la porte fermée, non attrapable).
 		for nom: String in ["Cabine2", "Cabine3"]:
 			var cabine: Cabin = inst.get_node(nom)
@@ -106,7 +108,7 @@ func _physics_process(_delta: float) -> void:
 		# Les animations de fermeture ont atteint la porte fermée.
 		for nom: String in ["Cabine2", "Cabine3"]:
 			var cabine: Cabin = inst.get_node(nom)
-			_check(_scellee(cabine), nom + " : scellée (V3, sans porte animée)")
+			_check(_porte_fermee(cabine), nom + " : porte fermée (fin d'animation)")
 		# Le sorcier a fini son rituel et ressorti : la sortie se rouvre.
 		inst._cabines()[0].sorcier_sorti.emit(null)
 		print(">>> sorcier ressorti")

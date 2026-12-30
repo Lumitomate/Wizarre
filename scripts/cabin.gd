@@ -62,7 +62,7 @@ const FACTEUR_SEUIL := 0.4
 ## sorcier, qui disparaît à l'intérieur. La chaîne et le réceptacle
 ## vitrine sont dessinés au-dessus d'elle ; à la fin du rituel, la
 ## machine retrouve son z_index de base.
-const Z_MACHINE_DEVANT := 5
+const Z_PORTE_DEVANT := 5
 ## Temps mort de fermeture de la cabine (s) : la machine passe devant le
 ## sorcier et « claque ». La machine V3 n'a pas d'animation de porte —
 ## la durée est accélérable par le boost comme l'ancienne animation.
@@ -95,6 +95,7 @@ const FENETRE_MASH := 0.35
 const VITESSE_BOOST := 8.0
 
 @onready var _receptacles: Array[Receptacle] = [$"Receptacle Fossil", $"Receptacle energy", $"Receptacle tainted"]
+@onready var _porte: AnimatedSprite2D = $AnimatedSprite2D_porte
 @onready var _box: AnimatedSprite2D = $AnimatedSprite2D_box
 ## Repères de placement (inertes) et zone de détection, séparés des
 ## sprites : la racine est un simple Node2D, aucun repère n'est une zone.
@@ -151,7 +152,7 @@ var _emplacement_choisi := -1
 var _type_choisi := -1
 var _tier_choisi := 0
 
-var _z_machine_base := 0
+var _z_porte_base := 0
 ## La cabine est refermée : les réceptacles sortent, le choix de
 ## l'emplacement devient possible.
 var _cabine_fermee := false
@@ -170,7 +171,9 @@ var _receptacle_sorti := false
 func _ready() -> void:
 	for p in _receptacles:
 		_positions_receptacles.append(p.position)
-	_z_machine_base = _box.z_index
+	_z_porte_base = _porte.z_index
+	_frame_sac_cache = maxi(
+		_porte.sprite_frames.get_frame_count(_porte.animation) - 2, 1)
 	_nb_frames_lumiere = maxi(
 		_boutons_lumiere[0].sprite_frames.get_frame_count(_boutons_lumiere[0].animation) - 1, 1)
 	_duree_charge = _duree_lumiere()
@@ -205,6 +208,7 @@ func _process(delta: float) -> void:
 				_confirmation_en_attente = false
 				_confirmer(_emplacement_en_attente)
 			_actualiser_vitesse(delta)
+			_maj_sac()
 		Etat.CONFIRMING, Etat.INSTALLING, Etat.RETRACTING, Etat.DONE:
 			# L'entrée continue d'être lue après le choix : tenir ou masher
 			# un bouton accélère le reste du rituel.
@@ -268,7 +272,7 @@ func entrer(s: Sorcerer) -> void:
 	etat = Etat.OCCUPIED
 	_cabine_fermee = false
 	# La porte passe devant le sorcier tant qu'il est enfermé.
-	_box.z_index = Z_MACHINE_DEVANT
+	_porte.z_index = Z_PORTE_DEVANT
 	_activer_murs()
 	_fermer_cabine()
 	# L'hôte (magasin classique) scelle les autres cabines dès CE moment
@@ -310,8 +314,8 @@ func est_occupee() -> bool:
 ## murs actifs (la porte n'a pas de collision propre : ce sont eux qui
 ## bloquent physiquement l'entrée tant que ouvrir() n'est pas appelé).
 func _appliquer_fermee() -> void:
-	# La machine V3 n'a pas de porte : « fermée » = détection coupée et
-	# murs levés, rien à figer côté visuel.
+	_porte.stop()
+	_porte.frame = _porte.sprite_frames.get_frame_count(_porte.animation) - 1
 	_zone_entree.monitoring = false
 	_activer_murs()
 
@@ -373,24 +377,23 @@ func _desactiver_murs() -> void:
 
 
 ## La porte a fini de se fermer : les réceptacles sortent et le panneau
-## Referme la cabine sur le sorcier : la machine passe devant lui (il
-## disparaît à l'intérieur), le sac est masqué, puis après un court
-## temps mort les réceptacles sortent et le panneau apparaît. La machine
-## V3 n'a pas d'animation de porte : la fermeture est un temps mort,
-## accélérable par le boost comme l'ancienne animation.
+## Referme la cabine : la porte s'anime (fermeture) devant le sorcier,
+## qui reste visible derrière la vitre ; à la fin de l'animation, la
+## charge des lumières s'ouvre. Le boost accélère l'animation comme le
+## reste du rituel.
 func _fermer_cabine() -> void:
-	_masquer_sac()
-	_box.z_index = Z_MACHINE_DEVANT
-	await get_tree().create_timer(DUREE_FERMETURE / maxf(_vitesse, 0.05)).timeout
-	_cabine_fermee = true
-	_sortir_receptacles()
-	_afficher_icones_panneau()
+	_porte.play(&"default")
+	await _porte.animation_finished
+	if etat == Etat.OCCUPIED:
+		_cabine_fermee = true
+		_sortir_receptacles()
+		_afficher_icones_panneau()
 
 
-## Rouvre la cabine (fin de rituel ou déverrouillage) : rien à animer,
-## la machine V3 n'a pas de porte.
+## Rouvre la cabine (fin de rituel ou déverrouillage) : la porte rejoue
+## son animation à l'envers.
 func _ouvrir_cabine() -> void:
-	_cabine_fermee = false
+	_porte.play_backwards(&"default")
 
 
 # --- Réceptacles, icônes ---
@@ -506,6 +509,7 @@ func _actualiser_vitesse(delta: float) -> void:
 ## explosion, bras, réceptacles) et tweens de glissement en cours.
 func _appliquer_vitesse() -> void:
 	_box.speed_scale = _vitesse
+	_porte.speed_scale = _vitesse
 	_explosion.speed_scale = _vitesse
 	for p in _receptacles:
 		p.anim_sprite.speed_scale = _vitesse
@@ -670,9 +674,9 @@ func _sac_du_sorcier() -> Node2D:
 
 ## Masque le sac dès que la fermeture de la porte atteint l'avant-
 ## dernière frame (le sac n'a plus à être visible depuis l'extérieur).
-func _masquer_sac() -> void:
+func _maj_sac() -> void:
 	var sac := _sac_du_sorcier()
-	if sac != null:
+	if sac != null and sac.visible and _porte.frame >= _frame_sac_cache:
 		sac.visible = false
 
 
@@ -696,7 +700,7 @@ func _on_body_exited(body: Node2D) -> void:
 		etat = Etat.INERT
 		_reinitialiser_vitesse()
 		# Le sorcier est sorti : la machine retrouve son z_index de base.
-		_box.z_index = _z_machine_base
+		_porte.z_index = _z_porte_base
 		sorcier_sorti.emit(body as Sorcerer)
 
 

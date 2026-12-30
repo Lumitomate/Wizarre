@@ -54,6 +54,10 @@ const RECEPTACLE_VISUEL_SCENE := preload(
 ## repère est effacé par le shader — ils s'enfoncent visuellement dans
 ## la machine en redescendant et en émergent en montant. DÉPLACE LE
 ## REPÈRE À LA SOURIS pour régler la hauteur.
+## Pause du NOUVEAU réceptacle à la place montée (s) — au niveau de la
+## ligne, bien visible — avant de s'enfoncer totalement dans la machine
+## (pendant la pause frame 8 du retrait). RÉGLABLE DANS L'INSPECTOR.
+@export var pause_sur_emplacement := 0.4
 ## Durée de CHAQUE phase de la chorégraphie de retrait (s) : l'anim
 ## (24 frames) est redistribuée sur cette durée. RÉGLABLE DANS
 ## L'INSPECTOR.
@@ -761,6 +765,13 @@ func _on_retrait_frame_changed() -> void:
 		_retrait.frame = 7
 		_fige_retrait = false
 		_tween_chore = create_tween()
+		# 1) Descente du survol jusqu'à la place montée.
+		_tween_chore.tween_property(_receptacle, "position",
+			_positions_receptacles[emp], duree_descente)
+		# 2) PAUSE à la place montée (bien visible au-dessus de la
+		#    ligne d'encastrément).
+		_tween_chore.tween_interval(pause_sur_emplacement)
+		# 3) Enfoncement total dans la machine (caché par la ligne).
 		_tween_chore.tween_property(_receptacle, "position",
 			_positions_receptacles[emp] + Vector2(0.0, SORTIE_RECEPTACLES),
 			duree_descente)

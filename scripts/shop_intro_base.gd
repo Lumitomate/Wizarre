@@ -1,5 +1,14 @@
 class_name ShopIntroBase
 extends Node2D
+
+## Les attaques tirables pour le mode test du retrait
+## (WIZARDE_TEST_RETRAIT) : tous les types de sorts existants.
+const ATTAQUES_INTRO: Array[GlobalEnum.AttackType] = [
+	GlobalEnum.AttackType.F0, GlobalEnum.AttackType.F1, GlobalEnum.AttackType.F2,
+	GlobalEnum.AttackType.G1, GlobalEnum.AttackType.G2, GlobalEnum.AttackType.G3,
+	GlobalEnum.AttackType.L1, GlobalEnum.AttackType.L2, GlobalEnum.AttackType.L3,
+	GlobalEnum.AttackType.P1, GlobalEnum.AttackType.P2, GlobalEnum.AttackType.P3,
+]
 ## Classe de base des magasins intro (2 joueurs et 4 joueurs) : toute la
 ## mécanique commune, pour qu'une règle ne soit jamais écrite deux fois.
 ##
@@ -120,6 +129,14 @@ func _sceller_zone(debut: Vector2i, fin: Vector2i) -> void:
 func _vider_emplacements(player: Sorcerer) -> void:
 	player.spells = {0: {}, 1: {}, 2: {}}
 	player.selected_emplacement = -1
+	# MODE TEST (WIZARDE_TEST_RETRAIT=1) : le sorcier arrive quand même
+	# avec UN sort ALÉATOIRE dans UN emplacement ALÉATOIRE — pour tester
+	# le retrait d'un réceptacle en place (ticket #19) sans passer par un
+	# premier rituel. Inactif par défaut : l'intro vide les emplacements.
+	if OS.get_environment("WIZARDE_TEST_RETRAIT") != "":
+		var emplacement_aleatoire := randi_range(0, 2)
+		var type_aleatoire: GlobalEnum.AttackType = ATTAQUES_INTRO.pick_random()
+		player.set_attack(emplacement_aleatoire, type_aleatoire, 0)
 	if player.has_node("SacManager"):
 		player.get_node("SacManager").refresh_all()
 

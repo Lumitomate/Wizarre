@@ -834,9 +834,11 @@ func _installer(emplacement: int) -> void:
 		lumiere.frame = 0
 		lumiere.modulate.a = 1.0
 	var receptacle := _receptacles[emplacement]
+	# Le voyageur vient de rejoindre le réceptacle d'emplacement à SA
+	# position actuelle : il prend le sort SUR PLACE, sans saut vers la
+	# position montée (sinon il se téléporte au-dessus du rail avant le
+	# repli). Le voyageur disparaît : la relève est continue.
 	receptacle.visible = true
-	receptacle.position = _positions_receptacles[emplacement] \
-		+ Vector2(0.0, -SORTIE_RECEPTACLES)
 	receptacle.set_attaque(_type_choisi)
 	receptacle.set_munitions(sorcier.energy_counts[emplacement])
 	etat = Etat.RETRACTING

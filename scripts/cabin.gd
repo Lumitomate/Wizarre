@@ -216,6 +216,10 @@ var _repli_en_cours := false
 ## chaîne (-1 = aucun). C'est le NŒUD RÉEL qui rejoint la chaîne (il
 ## « reste dans le rectangle » de l'anim) — plus de doublon.
 var _emplacement_gare := -1
+## Les réceptacles garés DÉFINITIVEMENT sur la chaîne : une copie de
+## chaque ancien réceptacle remplacé, posée à plat — ils y restent (le
+## cimetière des remplacements).
+var _garés_permanents: Array[Node2D] = []
 ## Phase de la chorégraphie de retrait : 0 = inactive, 1 = enfoncement
 ## (anim en sens inverse), 2 = remontée (anim en avant).
 var _phase_retrait := 0
@@ -717,6 +721,10 @@ func _on_retrait_anim_finie() -> void:
 		# chaîne — il y RESTE, garé (devant la chaîne : son z élevé est
 		# conservé, sinon le rail le recouvrirait et on ne le verrait
 		# plus), jusqu'à la sortie du sorcier.
+		# IMPORTANT : éteindre la phase AVANT stop() — stop() remet la
+		# frame à 0, et le suivi (phase 2) ramènerait alors le réceptacle
+		# réel à sa place d'éditeur (le garé disparaîtrait).
+		_phase_retrait = 0
 		_retrait.visible = false
 		_retrait.stop()
 		_retrait.z_index = 6
@@ -735,8 +743,11 @@ func _on_retrait_frame_changed() -> void:
 		CENTRES_RETRAIT[_retrait.frame] - CENTRE_FRAME_RETRAIT)
 	# Frame 8 : PAUSE — le nouveau réceptacle descend prendre sa place
 	# pendant que l'ancien est figé au centre du carré de la frame 8.
+	# STOP explicite (et non pause()) : la lecture ne peut pas atteindre
+	# la fin avant le contact — la reprise est forcée à la frame 9.
 	if _retrait.frame == 7 and _tween_chore == null:
-		_retrait.pause()
+		_retrait.stop()
+		_retrait.frame = 7
 		_tween_chore = create_tween()
 		_tween_chore.tween_property(_receptacle, "position",
 			_positions_receptacles[emp], duree_descente)
@@ -750,8 +761,10 @@ func _arrivee() -> void:
 	if _voyageur_actif and (_choregraphie == Choregraphie.DESCENTE \
 			or _choregraphie == Choregraphie.RETRAIT):
 		if _choregraphie == Choregraphie.RETRAIT:
-			# Contact : la remontée de l'ancien reprend (il finit sur la
-			# chaîne pendant que l'installation se poursuit).
+			# Contact : la remontée de l'ancien reprend À PARTIR DE LA
+			# FRAME 9 (forcée : jamais de redémarrage depuis le début,
+			# qui ramènerait le réceptacle à sa place d'éditeur).
+			_retrait.frame = 8
 			_retrait.play(&"default")
 		_installer(_emplacement_sur_chaine)
 	else:
@@ -852,6 +865,7 @@ func _sortir_receptacles() -> Tween:
 			+ Vector2(0.0, SORTIE_RECEPTACLES)
 		receptacle.set_attaque(sort.get("attack_type", -1))
 		receptacle.set_munitions(sorcier.energy_counts[i])
+		receptacle.z_index = 0
 		t.tween_property(receptacle, "position", _positions_receptacles[i],
 			DUREE_SORTIE_RECEPTACLES).set_delay(float(i) * DECALAGE_RECEPTACLES)
 	_tweens_receptacles = [t]
@@ -1099,18 +1113,26 @@ func _appliquer_ligne(receptacle: Node2D, ligne_globale: float) -> void:
 			sprite.material.set_shader_parameter("ligne_y", ligne_globale)
 
 
-## Réinitialise le réceptacle garé (fin de son service, à la sortie du
-## sorcier) : retour à sa place d'éditeur, caché — la prochaine
-## fermeture de porte le fera remonter avec le sort ACTUEL. Le voyageur,
-## lui, retourne à sa place initiale en état de repos (visible, vide) —
-## prêt pour le prochain rituel.
+## Fin de rituel : le garé (une COPIE du réceptacle déposé à plat) reste
+## posé sur la chaîne POUR DE BON — le cimetière des remplacements — et
+## le nœud d'emplacement rentre dans la machine (caché) : la prochaine
+## fermeture de porte le remontera avec le sort ACTUEL. Le voyageur est
+## remis à sa place initiale en état de repos (visible, vide).
 func _reinitialiser_emplacement_gare() -> void:
+	_phase_retrait = 0
 	if _emplacement_gare >= 0:
-		var receptacle := _receptacles[_emplacement_gare]
-		receptacle.position = _positions_receptacles[_emplacement_gare]
-		receptacle.visible = false
-		receptacle.set_attaque(-1)
-		receptacle.z_index = 0
+		var gare: ReceptacleVisuel = RECEPTACLE_VISUEL_SCENE.instantiate()
+		gare.position = _receptacles[_emplacement_gare].position
+		gare.set_attaque(_receptacles[_emplacement_gare].type_attaque)
+		gare.set_munitions(_receptacles[_emplacement_gare].munitions)
+		gare.z_index = 9
+		add_child(gare)
+		_garés_permanents.append(gare)
+		_receptacles[_emplacement_gare].position = \
+			_positions_receptacles[_emplacement_gare]
+		_receptacles[_emplacement_gare].visible = false
+		_receptacles[_emplacement_gare].set_attaque(-1)
+		_receptacles[_emplacement_gare].z_index = 0
 		_emplacement_gare = -1
 	_retrait.z_index = 6
 	_receptacle.z_index = 7

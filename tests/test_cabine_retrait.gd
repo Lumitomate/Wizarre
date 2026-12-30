@@ -172,14 +172,21 @@ func _physics_process(_delta: float) -> void:
 	if _sortie_lancee and not _liberes_verifie \
 			and inst.etat == inst.Etat.INERT:
 		_liberes_verifie = true
-		var gare := _receptacle(0)
-		_check(not gare.visible
-			and gare.position.distance_squared_to(
+		# La COPIE du garé reste posée sur la chaîne POUR DE BON.
+		var gares: Array = inst._garés_permanents
+		var marker2_sortie: Vector2 = inst.get_node("Marker2D2").position
+		_check(gares.size() == 1 and is_instance_valid(gares[0]) \
+				and gares[0].visible
+				and absf(gares[0].position.y - marker2_sortie.y) < 2.0,
+			"à la sortie, la copie du garé RESTE posée sur la chaîne")
+		# Le nœud d'emplacement est rentré dans la machine (caché).
+		_check(not _receptacle(0).visible
+			and _receptacle(0).position.distance_squared_to(
 				inst._positions_receptacles[0]) < 1.0,
-			"à la sortie du sorcier, le garé est réinitialisé")
+			"le nœud d'emplacement est rentré dans la machine (caché)")
 		var voyageur_repos := inst.get_node("Receptacle") as RECEPTACLE_VISUEL
 		_check(voyageur_repos.visible
-			and voyageur.position.distance_squared_to(
+			and voyageur_repos.position.distance_squared_to(
 				inst._position_initiale_voyageur) < 1.0
 			and voyageur_repos.type_attaque == -1,
 			"à la sortie, le voyageur est de retour à sa place initiale (repos)")

@@ -720,35 +720,57 @@ func _lancer_retrait(emplacement: int) -> void:
 func _on_retrait_anim_finie() -> void:
 	if _phase_retrait == 1:
 		# L'enfoncement est fini : le rectangle est posé sur l'ancien
-		# réceptacle. La remontée démarre (sens avant).
+		# réceptacle. La remontée démarre (sens avant) — PARTIE 1
+		# (frames 1-8) : elle se fige toute seule à sa dernière frame.
 		_phase_retrait = 2
-		_retrait.frame = 0
-		_retrait.play(&"default")
-	else:
-		# La remontée est finie : l'ancien est déposé à plat sur la
-		# chaîne — il y RESTE, garé (devant la chaîne : son z élevé est
-		# conservé, sinon le rail le recouvrirait et on ne le verrait
-		# plus), jusqu'à la sortie du sorcier.
-		# IMPORTANT : éteindre la phase AVANT stop() — stop() remet la
-		# frame à 0, et le suivi (phase 2) ramènerait alors le réceptacle
-		# réel à sa place d'éditeur (le garé disparaîtrait).
+		_retrait.play(&"remontee_1")
+	elif _phase_retrait == 2:
+		# PARTIE 1 finie : le réceptacle est figé au centre du carré de
+		# la frame 8 (l'anim ne joue plus, sa dernière frame reste
+		# affichée). Le NOUVEAU glisse maintenant du survol à sa place
+		# montée et y ATTEND pendant que le retrait dépose l'ancien.
+		_phase_retrait = 3
+		_tween_chore = create_tween()
+		_tween_chore.tween_property(_receptacle, "position",
+			_positions_receptacles[_emplacement_gare], duree_descente)
+		_tween_chore.tween_interval(pause_sur_emplacement)
+		_tween_chore.tween_callback(_reprendre_retrait)
+	elif _phase_retrait == 3:
+		# PARTIE 2 finie : l'ancien est déposé à plat sur la chaîne — il
+		# y RESTE, garé (devant la chaîne : son z élevé est conservé,
+		# sinon le rail le recouvrirait et on ne le verrait plus),
+		# jusqu'à la sortie du sorcier. La chorégraphie RESTE « retrait » :
+		# le nouveau est en train de s'enfoncer dans la machine
+		# (l'installation suit son enfoncement).
 		_phase_retrait = 0
 		_retrait.visible = false
 		_retrait.stop()
 		_retrait.z_index = 6
 		_receptacle.z_index = 7
-		_choregraphie = Choregraphie.AUCUNE
+
+
+## La remontée de l'ancien REPREND — PARTIE 2 (frames 9-24) : il finit
+## de monter et se fait déposer à plat sur la chaîne (la copie du garé
+## reste posée pour de bon). SEULEMENT ALORS le nouveau réceptacle
+## s'enfonce dans la machine (caché par la ligne) et l'installation se
+## fait à la fin de son enfoncement.
+func _reprendre_retrait() -> void:
+	_phase_retrait = 4
+	_retrait.play(&"remontee_2")
 
 
 func _on_retrait_frame_changed() -> void:
-	if _fige_retrait or _phase_retrait != 2:
+	if _fige_retrait or not (_phase_retrait == 2 or _phase_retrait == 4):
 		return
 	var emp := _emplacement_gare
 	if emp < 0:
 		return
 	# Le réceptacle réel SUIT le dessin : il reste dans le rectangle.
+	var frame_originale := _retrait.frame
+	if _retrait.animation == &"remontee_2":
+		frame_originale += 8
 	_receptacles[emp].position = _retrait.position + Vector2(0.0,
-		CENTRES_RETRAIT[_retrait.frame] - CENTRE_FRAME_RETRAIT)
+		CENTRES_RETRAIT[frame_originale] - CENTRE_FRAME_RETRAIT)
 	# Frame 8 : PAUSE — le nouveau réceptacle descend prendre sa place
 	# pendant que l'ancien est figé au centre du carré de la frame 8.
 	# STOP explicite (et non pause()) : la lecture ne peut pas atteindre
@@ -765,13 +787,16 @@ func _on_retrait_frame_changed() -> void:
 		_retrait.frame = 7
 		_fige_retrait = false
 		_tween_chore = create_tween()
-		# 1) Descente du survol jusqu'à la place montée.
+		# (1) Le nouveau glisse du survol à sa place montée.
 		_tween_chore.tween_property(_receptacle, "position",
 			_positions_receptacles[emp], duree_descente)
-		# 2) PAUSE à la place montée (bien visible au-dessus de la
-		#    ligne d'encastrément).
+		# (2) Il y ATTEND pendant que le retrait dépose l'ancien sur la
+		#    chaîne (l'anim reprend et se termine ici).
 		_tween_chore.tween_interval(pause_sur_emplacement)
-		# 3) Enfoncement total dans la machine (caché par la ligne).
+		_tween_chore.tween_callback(_reprendre_retrait)
+		# (3) SEULEMENT ALORS le nouveau s'enfonce dans la machine (caché
+		#    par la ligne) — l'installation se fait à la fin de
+		#    l'enfoncement.
 		_tween_chore.tween_property(_receptacle, "position",
 			_positions_receptacles[emp] + Vector2(0.0, SORTIE_RECEPTACLES),
 			duree_descente)
@@ -784,12 +809,8 @@ func _arrivee() -> void:
 	# elle mène toujours à l'installation.
 	if _voyageur_actif and (_choregraphie == Choregraphie.DESCENTE \
 			or _choregraphie == Choregraphie.RETRAIT):
-		if _choregraphie == Choregraphie.RETRAIT:
-			# Contact : la remontée de l'ancien reprend À PARTIR DE LA
-			# FRAME 9 (forcée : jamais de redémarrage depuis le début,
-			# qui ramènerait le réceptacle à sa place d'éditeur).
-			_retrait.frame = 8
-			_retrait.play(&"default")
+		# (Le retrait : la remontée de l'ancien a déjà repris via
+		# _reprendre_retrait, au callback du tween — rien à relancer ici.)
 		_installer(_emplacement_sur_chaine)
 	else:
 		_receptacle.position = _position_sur_chaine
@@ -1144,6 +1165,10 @@ func _appliquer_ligne(receptacle: Node2D, ligne_globale: float) -> void:
 ## remis à sa place initiale en état de repos (visible, vide).
 func _reinitialiser_emplacement_gare() -> void:
 	_phase_retrait = 0
+	var pile := get_stack()
+	if pile != null:
+		for i in range(mini(pile.size(), 6)):
+			print("  pile[", i, "] ", pile[i].function, ":", pile[i].line)
 	if _emplacement_gare >= 0:
 		var gare: ReceptacleVisuel = RECEPTACLE_VISUEL_SCENE.instantiate()
 		gare.position = _receptacles[_emplacement_gare].position

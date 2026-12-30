@@ -525,7 +525,7 @@ sprite_frames = SubResource("SpriteFrames_3m2ya")
 [node name="BoutonsLumiere" type="Node2D" parent="." unique_id=936506072]
 
 [node name="BoutonLumiere_fossil" type="AnimatedSprite2D" parent="BoutonsLumiere" unique_id=402284665]
-z_index = 3
+z_index = 5
 texture_filter = 1
 position = Vector2(-30.5, 13)
 sprite_frames = SubResource("SpriteFrames_xty43")
@@ -535,7 +535,7 @@ frame_progress = 1.0
 
 [node name="Icone" type="AnimatedSprite2D" parent="BoutonsLumiere/BoutonLumiere_fossil" unique_id=1993682074]
 visible = false
-z_index = 1
+z_index = -2
 texture_filter = 1
 position = Vector2(0, 4.5)
 scale = Vector2(0.5000002, 0.5000002)
@@ -543,7 +543,7 @@ sprite_frames = ExtResource("407_icons")
 animation = &"Icone_AtkF1"
 
 [node name="BoutonLumiere_energy" type="AnimatedSprite2D" parent="BoutonsLumiere" unique_id=2138769107]
-z_index = 3
+z_index = 5
 texture_filter = 1
 position = Vector2(-22.5, 5.5)
 sprite_frames = SubResource("SpriteFrames_xty43")
@@ -553,7 +553,7 @@ frame_progress = 1.0
 
 [node name="Icone" type="AnimatedSprite2D" parent="BoutonsLumiere/BoutonLumiere_energy" unique_id=1188089639]
 visible = false
-z_index = 1
+z_index = -2
 texture_filter = 1
 position = Vector2(0, 5.9)
 scale = Vector2(0.5, 0.5)
@@ -561,14 +561,14 @@ sprite_frames = ExtResource("407_icons")
 animation = &"Icone_AtkL1"
 
 [node name="BoutonLumiere_tainted" type="AnimatedSprite2D" parent="BoutonsLumiere" unique_id=936506073]
-z_index = 3
+z_index = 5
 texture_filter = 1
 position = Vector2(-14, 13)
 sprite_frames = SubResource("SpriteFrames_xty43")
 animation = &"button_light_tainted"
 
 [node name="Icone" type="AnimatedSprite2D" parent="BoutonsLumiere/BoutonLumiere_tainted" unique_id=1425378079]
-z_index = 1
+z_index = -2
 texture_filter = 1
 position = Vector2(-0.5, 4.5)
 scale = Vector2(0.5, 0.5)

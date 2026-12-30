@@ -34,6 +34,7 @@ var _monte2_verifie := false
 var _objet_disparu_verifie := false
 var _explosion_vu := false
 var _voyageur_verifie := false
+var _parking_verifie := false
 var _glisse_lance := false
 var _glisse_verifie := false
 var _y_sur_chaine := 0.0
@@ -226,11 +227,18 @@ func _physics_process(_delta: float) -> void:
 		_check(not sorcier.get_node("SacManager").visible,
 			"le sac a disparu à l'avant-dernière frame de fermeture")
 		print("DEBUG receptacles:", _receptacle(2).position, " base: ", _positions_receptacles[2], " etat: ", inst.etat)
+		# Puis il rejoint son parking sur la chaîne (marker 1).
+
+	# --- Glissement le long de la chaîne (chaîne animée) ---
+	var marker_parking: Vector2 = inst.get_node("Marker2D1").position
+	if not _parking_verifie and voyageur.visible \
+			and voyageur.position.distance_squared_to(marker_parking) < 1.0:
+		_parking_verifie = true
+		_check(true, "le voyageur rejoint son parking (marker 1)")
 		# Un appui : glissement vers l'emplacement 0.
 		inst.appui_bouton(0, true)
 		_glisse_lance = true
 
-	# --- Glissement le long de la chaîne (chaîne animée) ---
 	if _glisse_lance and not _glisse_verifie:
 		if chaine.is_playing():
 			_check(true, "la chaîne s'anime pendant le glissement")

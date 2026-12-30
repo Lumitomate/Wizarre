@@ -100,6 +100,11 @@ const VITESSE_BOOST := 8.0
 @onready var _receptacles: Array[ReceptacleVisuel] = [$"Receptacle Fossil", $"Receptacle energy", $"Receptacle tainted"]
 @onready var _porte: AnimatedSprite2D = $AnimatedSprite2D_porte
 @onready var _chaine: AnimatedSprite2D = $AnimatedSprite2D_chaine
+## Les repères posés par l'artiste : marker 1 = le parking du voyageur
+## sur le rail, marker 2 = la hauteur de survol au-dessus des
+## emplacements (son Y ; le X vient de chaque réceptacle d'emplacement).
+@onready var _marker_parking: Marker2D = $Marker2D1
+@onready var _marker_survol: Marker2D = $Marker2D2
 @onready var _box: AnimatedSprite2D = $AnimatedSprite2D_box
 ## Repères de placement (inertes) et zone de détection, séparés des
 ## sprites : la racine est un simple Node2D, aucun repère n'est une zone.
@@ -395,8 +400,9 @@ func _fermer_cabine() -> void:
 		return
 	_afficher_icones_panneau()
 	var montee := _sortir_receptacles()
-	_tweens_receptacles = [montee]
-	await montee.finished
+	if montee != null:
+		_tweens_receptacles = [montee]
+		await montee.finished
 	if etat != Etat.OCCUPIED:
 		return
 	# L'objet se transforme : l'explosion révèle le réceptacle voyageur
@@ -432,12 +438,17 @@ func _arreter_choregraphie() -> void:
 ## Fait glisser le voyageur le long du rail jusqu'au-dessus de
 ## `emplacement` ; la chaîne s'anime dans le sens du déplacement.
 func _lancer_glissement(emplacement: int) -> void:
+	# Hauteur de survol : le Y du marker 2 ; le X vient de l'emplacement.
+	_lancer_transport(Vector2(_receptacles[emplacement].position.x,
+		_marker_survol.position.y), emplacement)
+
+
+func _lancer_transport(cible: Vector2, emplacement: int) -> void:
 	_arreter_choregraphie()
 	_emplacement_sur_chaine = emplacement
-	var cible := Vector2(_receptacles[emplacement].position.x,
-		_receptacle.position.y)
+	_maj_boutons_lumiere()
 	if _receptacle.position.distance_squared_to(cible) < 0.01:
-		_sur_la_chaine()
+		_transport_termine()
 		return
 	if cible.x >= _receptacle.position.x:
 		_chaine.play(&"default")
@@ -446,19 +457,20 @@ func _lancer_glissement(emplacement: int) -> void:
 	_choregraphie = Choregraphie.GLISSEMENT
 	_tween_chore = create_tween()
 	_tween_chore.tween_property(_receptacle, "position", cible, duree_glissement)
-	_tween_chore.finished.connect(_sur_la_chaine, CONNECT_ONE_SHOT)
-	_maj_boutons_lumiere()
+	_tween_chore.finished.connect(_transport_termine, CONNECT_ONE_SHOT)
 
 
 ## Arrivé au-dessus de l'emplacement : la chaîne s'arrête, et si le
 ## bouton est encore tenu, la descente commence.
-func _sur_la_chaine() -> void:
+func _transport_termine() -> void:
 	_tween_chore = null
 	_chaine.pause()
 	if _choregraphie != Choregraphie.GLISSEMENT:
 		return
 	_choregraphie = Choregraphie.AUCUNE
-	if _appuye[_emplacement_sur_chaine]:
+	# Au-dessus d'un emplacement (-1 = au parking) : un bouton déjà tenu
+	# lance la descente.
+	if _emplacement_sur_chaine >= 0 and _appuye[_emplacement_sur_chaine]:
 		_lancer_descente(_emplacement_sur_chaine)
 
 
@@ -496,6 +508,7 @@ func _maj_boutons_lumiere() -> void:
 func _sortir_receptacles() -> Tween:
 	var t := create_tween()
 	t.set_parallel(true)
+	var a_monter := 0
 	for i in range(3):
 		var receptacle := _receptacles[i]
 		var sort: Dictionary = sorcier.spells.get(i, {})
@@ -510,6 +523,11 @@ func _sortir_receptacles() -> Tween:
 		t.tween_property(receptacle, "position",
 			_positions_receptacles[i] + Vector2(0.0, -SORTIE_RECEPTACLES),
 			DUREE_SORTIE_RECEPTACLES).set_delay(float(i) * DECALAGE_RECEPTACLES)
+		a_monter += 1
+	# Rien à monter (aucun sort) : pas de tween du tout (sinon Godot
+	# gémît « started with no Tweeners »).
+	if a_monter == 0:
+		return null
 	_tweens_receptacles = [t]
 	return t
 
@@ -641,6 +659,8 @@ func _on_explosion_finie() -> void:
 	_receptacle.set_munitions(4)
 	_receptacle.visible = true
 	_voyageur_actif = true
+	# Puis il rejoint son parking sur la chaîne (marker 1).
+	_lancer_transport(_marker_parking.position, -1)
 	# Un bouton DÉJÀ tenu à l'apparition lance le glissement tout de suite
 	# (maintien continu : le joueur n'a pas à réappuyer).
 	for i in range(3):

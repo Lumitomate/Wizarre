@@ -69,6 +69,9 @@ func _test_composant() -> void:
 			"animation d'icône = SpellIcons.anim_name(%d)" % sorte)
 	_verifier((receptacle.get_node("Cadre") as Sprite2D).texture != null,
 		"le cadre porte une texture de la convention ReceptacleV1")
+	_verifier((receptacle.get_node("Icone") as AnimatedSprite2D).z_index \
+		> (receptacle.get_node("Cadre") as Sprite2D).z_index,
+		"l'icône est dessinée DEVANT le cadre (PNG plein, pas de trou)")
 
 	# Borne des munitions + mise à jour de la texture du cadre.
 	receptacle.set_munitions(-3)

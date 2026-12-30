@@ -1,17 +1,24 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/receptacle_visuel.gd" id="1_script"]
 [ext_resource type="SpriteFrames" uid="uid://8uk7loemon06" path="res://scenes/entities/players/sac/receptacle/spell_icons.tres" id="2_icons"]
+[ext_resource type="Shader" path="res://assets/shaders/receptacle_encastre.gdshader" id="3_ligne"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ligne"]
+resource_local_to_scene = true
+shader = ExtResource("3_ligne")
 
 [node name="ReceptacleVisuel" type="Node2D"]
 script = ExtResource("1_script")
 
 [node name="Cadre" type="Sprite2D" parent="."]
+material = SubResource("ShaderMaterial_ligne")
 position = Vector2(0.5, 0.5)
 z_index = 1
 texture_filter = 1
 
 [node name="Icone" type="AnimatedSprite2D" parent="."]
+material = SubResource("ShaderMaterial_ligne")
 position = Vector2(0.5, 0.5)
 z_index = 2
 texture_filter = 1

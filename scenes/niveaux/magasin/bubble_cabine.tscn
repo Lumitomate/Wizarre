@@ -483,15 +483,12 @@ shape = SubResource("RectangleShape2D_702tw")
 [node name="Murs" type="Node2D" parent="." unique_id=444505493]
 
 [node name="Receptacle Fossil" parent="." unique_id=1720044893 instance=ExtResource("426_rvsc")]
-z_index = -2
 position = Vector2(-37, -13)
 
 [node name="Receptacle energy" parent="." unique_id=332804625 instance=ExtResource("426_rvsc")]
-z_index = -2
 position = Vector2(-23, -13)
 
 [node name="Receptacle tainted" parent="." unique_id=1207492811 instance=ExtResource("426_rvsc")]
-z_index = -2
 position = Vector2(-9, -13)
 
 [node name="AnimatedSprite2D_box" type="AnimatedSprite2D" parent="." unique_id=704539015]

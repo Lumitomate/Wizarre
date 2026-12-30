@@ -49,6 +49,12 @@ const ReceptacleVisuel := preload("res://scripts/receptacle_visuel.gd")
 const RECEPTACLE_VISUEL_SCENE := preload(
 	"res://scenes/entities/players/sac/receptacle/receptacle_visuel.tscn")
 
+## Hauteur du rebord de la machine (y dans les coordonnées de la
+## cabine) : tout ce que les réceptacles dessinent SOUS cette ligne est
+## effacé par le shader d'encastrément — ils s'enfoncent visuellement
+## dans la machine en redescendant et en émergent en montant.
+## RÉGLABLE DANS L'INSPECTOR (à l'oeil).
+@export var ligne_machine_y := -5.0
 ## Décalage entre le centre du sprite « retrait » (17x33) et le centre
 ## du réceptacle qu'il recouvre : aligne le réceptacle dessiné dans
 ## l'anim sur le réceptacle réel de l'emplacement occupé. RÉGLABLE DANS
@@ -246,6 +252,7 @@ func _ready() -> void:
 	if verrouillee:
 		_appliquer_fermee()
 	_explosion.visible = false
+	_appliquer_ligne_encastrement()
 	# Repos : la box est déployée (dernière frame) et immobile — elle ne
 	# s'anime qu'AVEC la porte (ouverture/fermeture), en sens opposé.
 	_box.stop()
@@ -945,6 +952,24 @@ func _installer(emplacement: int) -> void:
 	_desactiver_murs()
 
 
+## Règle la ligne d'occlusion du shader d'encastrément sur tous les
+## réceptacles de la cabine (voyageur + 3 emplacements) : le shader est
+## en coordonnées monde, la ligne suit donc la position réelle de la
+## cabine dans le magasin.
+func _appliquer_ligne_encastrement() -> void:
+	var ligne := to_global(Vector2(0.0, ligne_machine_y)).y
+	for receptacle in _receptacles:
+		_appliquer_ligne(receptacle, ligne)
+	_appliquer_ligne(_receptacle, ligne)
+
+
+func _appliquer_ligne(receptacle: Node2D, ligne: float) -> void:
+	for nom_enfant in ["Cadre", "Icone"]:
+		var sprite := receptacle.get_node_or_null(nom_enfant)
+		if sprite != null and sprite.material != null:
+			sprite.material.set_shader_parameter("ligne_y", ligne)
+
+
 ## Pose une copie visuelle de l'ancien réceptacle de l'emplacement
 ## `emplacement` sur la chaîne, à la verticale de son emplacement. Le
 ## nœud d'emplacement, lui, va recevoir le sort neuf.
@@ -956,6 +981,7 @@ func _garer_ancien_receptacle(emplacement: int) -> void:
 	gare.set_munitions(_receptacles[emplacement].munitions)
 	# Posé SUR la chaîne (z comme elle ; ajouté après : devant à z égal).
 	gare.z_index = 6
+	_appliquer_ligne(gare, to_global(Vector2(0.0, ligne_machine_y)).y)
 	add_child(gare)
 	_gares.append(gare)
 

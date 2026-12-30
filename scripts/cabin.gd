@@ -88,6 +88,10 @@ const DUREE_FERMETURE := 0.35
 ## frame × 4 frames). Sert à caler la vitesse de la chaîne sur celle du
 ## voyageur. RÉGLABLE DANS L'INSPECTOR.
 @export var pixels_chaine_par_boucle := 4.0
+## Temps pendant lequel les réceptacles RESTENT à leur place (s) après
+## l'installation, avant de replonger dans la machine — la redescente se
+## fait comme s'ils rentraient dedans. RÉGLABLE DANS L'INSPECTOR.
+@export var delai_avant_repli := 0.2
 ## Arrêt marqué au-dessus de l'emplacement (s) quand la jauge s'est
 ## remplie pendant le glissement : le voyageur se pose, marque un temps
 ## d'arrêt, PUIS descend derrière la machine — comme les tuyaux de
@@ -925,6 +929,9 @@ func _installer(emplacement: int) -> void:
 	# On attend le repli complet avant d'ouvrir la cabine (et libérer le
 	# sorcier).
 	_repli_en_cours = true
+	# Les réceptacles restent à leur place un instant (le sort neuf est
+	# visible au-dessus de la machine), puis replongent dans la machine.
+	await get_tree().create_timer(delai_avant_repli).timeout
 	await _replier_receptacles().finished
 	_repli_en_cours = false
 	etat = Etat.DONE

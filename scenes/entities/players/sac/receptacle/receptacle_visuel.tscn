@@ -7,10 +7,12 @@
 script = ExtResource("1_script")
 
 [node name="Cadre" type="Sprite2D" parent="."]
+position = Vector2(0.5, 0.5)
 z_index = 5
 texture_filter = 1
 
 [node name="Icone" type="AnimatedSprite2D" parent="."]
+position = Vector2(0.5, 0.5)
 z_index = 1
 texture_filter = 1
 sprite_frames = ExtResource("2_icons")

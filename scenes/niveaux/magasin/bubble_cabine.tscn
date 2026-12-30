@@ -1,47 +1,6 @@
 [gd_scene format=3 uid="uid://myri74emnk1u"]
 
 [ext_resource type="PackedScene" uid="uid://dudn21tws6os" path="res://scenes/entities/players/sac/receptacle/receptacle.tscn" id="1_5g03m"]
-[ext_resource type="Texture2D" uid="uid://d2k41ysqciy0p" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Cabine/BulleV3_Cabine_1.png" id="cabine_1"]
-[ext_resource type="Texture2D" uid="uid://bpptvj3wii7io" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Cabine/BulleV3_Cabine_2.png" id="cabine_2"]
-[ext_resource type="Texture2D" uid="uid://u6fb38t24iau" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Cabine/BulleV3_Cabine_3.png" id="cabine_3"]
-[ext_resource type="Texture2D" uid="uid://b6j8gtaoi5ojr" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Cabine/BulleV3_Cabine_4.png" id="cabine_4"]
-[ext_resource type="Texture2D" uid="uid://7me077lpxjvg" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Cabine/BulleV3_Cabine_5.png" id="cabine_5"]
-[ext_resource type="Texture2D" uid="uid://bg42d5pwurbrd" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Cabine/BulleV3_Cabine_6.png" id="cabine_6"]
-[ext_resource type="Texture2D" uid="uid://ds786pt1ug3ai" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Cabine/BulleV3_Cabine_7.png" id="cabine_7"]
-[ext_resource type="Texture2D" uid="uid://b4344uqygqh84" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Cabine/BulleV3_Cabine_8.png" id="cabine_8"]
-[ext_resource type="Texture2D" uid="uid://lmnrnpxrd3u3" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Cabine/BulleV3_Cabine_9.png" id="cabine_9"]
-[ext_resource type="Texture2D" uid="uid://b7tsoektej3s2" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Cabine/BulleV3_Cabine_10.png" id="cabine_10"]
-[ext_resource type="Texture2D" uid="uid://ccpsx06nnuyhy" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Cabine/BulleV3_Cabine_11.png" id="cabine_11"]
-[ext_resource type="Texture2D" uid="uid://h5tfwnsk5c8o" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Cabine/BulleV3_Cabine_12.png" id="cabine_12"]
-[ext_resource type="PackedScene" path="res://scenes/entities/players/sac/receptacle/receptacle_visuel.tscn" id="426_rvsc"]
-[ext_resource type="Texture2D" uid="uid://chrdos1mic6dp" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Chaine/BulleV3_Chaine_1.png" id="431_c1"]
-[ext_resource type="Texture2D" uid="uid://exin5sjj5mrc" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Chaine/BulleV3_Chaine_2.png" id="432_c2"]
-[ext_resource type="Texture2D" uid="uid://baidbblgn55y4" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Chaine/BulleV3_Chaine_3.png" id="433_c3"]
-[ext_resource type="Texture2D" uid="uid://bj2pu1i2fulb5" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Chaine/BulleV3_Chaine_4.png" id="434_c4"]
-[ext_resource type="Texture2D" uid="uid://dw825ud7r4fap" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_1.png" id="R1"]
-[ext_resource type="Texture2D" uid="uid://k7s5xdd5gn7m" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_2.png" id="R2"]
-[ext_resource type="Texture2D" uid="uid://b7k4ayoe4xcy8" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_3.png" id="R3"]
-[ext_resource type="Texture2D" uid="uid://b3ui1dqadops6" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_4.png" id="R4"]
-[ext_resource type="Texture2D" uid="uid://b133s03y5flth" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_5.png" id="R5"]
-[ext_resource type="Texture2D" uid="uid://yurakyw1f54b" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_6.png" id="R6"]
-[ext_resource type="Texture2D" uid="uid://dxqsbo1low6lh" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_7.png" id="R7"]
-[ext_resource type="Texture2D" uid="uid://dprm06oub75iq" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_8.png" id="R8"]
-[ext_resource type="Texture2D" uid="uid://xxp3og6jpaa8" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_9.png" id="R9"]
-[ext_resource type="Texture2D" uid="uid://17wsyaielsxm" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_10.png" id="R10"]
-[ext_resource type="Texture2D" uid="uid://bif4rnue3da2w" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_11.png" id="R11"]
-[ext_resource type="Texture2D" uid="uid://cfr2tncnfcid8" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_12.png" id="R12"]
-[ext_resource type="Texture2D" uid="uid://c1y6cjv4df83q" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_13.png" id="R13"]
-[ext_resource type="Texture2D" uid="uid://l6jpe7ynblw5" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_14.png" id="R14"]
-[ext_resource type="Texture2D" uid="uid://b46u2ll4xfgl" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_15.png" id="R15"]
-[ext_resource type="Texture2D" uid="uid://dj5gwkikhk4v" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_16.png" id="R16"]
-[ext_resource type="Texture2D" uid="uid://bn8tq868l8nov" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_17.png" id="R17"]
-[ext_resource type="Texture2D" uid="uid://lbbs3wuluqjc" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_18.png" id="R18"]
-[ext_resource type="Texture2D" uid="uid://dspcjag5o46en" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_19.png" id="R19"]
-[ext_resource type="Texture2D" uid="uid://c8uqc148rs50u" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_20.png" id="R20"]
-[ext_resource type="Texture2D" uid="uid://jk83pb8kncb2" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_21.png" id="R21"]
-[ext_resource type="Texture2D" uid="uid://br2whc78h6d1" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_22.png" id="R22"]
-[ext_resource type="Texture2D" uid="uid://8d5wjrlllmf2" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_23.png" id="R23"]
-[ext_resource type="Texture2D" uid="uid://cem31djmog0nl" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_24.png" id="R24"]
 [ext_resource type="Texture2D" uid="uid://y5apip6y173f" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Explosion/BulleV2_Explosion_1.png" id="371_akflb"]
 [ext_resource type="Texture2D" uid="uid://b4pxxrq6tb1e8" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Explosion/BulleV2_Explosion_2.png" id="372_w04wd"]
 [ext_resource type="Texture2D" uid="uid://bcgeqe72moh56" path="res://assets/sprites/Magasin/BulleV2/BulleV2_Explosion/BulleV2_Explosion_3.png" id="373_e5xn7"]
@@ -91,135 +50,50 @@
 [ext_resource type="Texture2D" uid="uid://ch7lyj4jy70uv" path="res://assets/sprites/Magasin/BulleV2/BulleV2_BoutonLumiere/BulleV2_BoutonT_Lumi_4.png" id="410_rjw34"]
 [ext_resource type="Texture2D" uid="uid://bwwkdjis4bjiw" path="res://assets/sprites/Magasin/BulleV2/BulleV2_BoutonLumiere/BulleV2_BoutonT_Lumi_5.png" id="411_fj7da"]
 [ext_resource type="Texture2D" uid="uid://cxiuyics6iqvg" path="res://assets/sprites/Magasin/BulleV2/BulleV2_BoutonLumiere/BulleV2_BoutonT_Lumi_6.png" id="412_iu1wm"]
+[ext_resource type="PackedScene" path="res://scenes/entities/players/sac/receptacle/receptacle_visuel.tscn" id="426_rvsc"]
+[ext_resource type="Texture2D" uid="uid://chrdos1mic6dp" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Chaine/BulleV3_Chaine_1.png" id="431_c1"]
+[ext_resource type="Texture2D" uid="uid://exin5sjj5mrc" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Chaine/BulleV3_Chaine_2.png" id="432_c2"]
+[ext_resource type="Texture2D" uid="uid://baidbblgn55y4" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Chaine/BulleV3_Chaine_3.png" id="433_c3"]
+[ext_resource type="Texture2D" uid="uid://bj2pu1i2fulb5" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Chaine/BulleV3_Chaine_4.png" id="434_c4"]
+[ext_resource type="Texture2D" uid="uid://d2k41ysqciy0p" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Cabine/BulleV3_Cabine_1.png" id="cabine_1"]
+[ext_resource type="Texture2D" uid="uid://bpptvj3wii7io" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Cabine/BulleV3_Cabine_2.png" id="cabine_2"]
+[ext_resource type="Texture2D" uid="uid://u6fb38t24iau" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Cabine/BulleV3_Cabine_3.png" id="cabine_3"]
+[ext_resource type="Texture2D" uid="uid://b6j8gtaoi5ojr" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Cabine/BulleV3_Cabine_4.png" id="cabine_4"]
+[ext_resource type="Texture2D" uid="uid://7me077lpxjvg" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Cabine/BulleV3_Cabine_5.png" id="cabine_5"]
+[ext_resource type="Texture2D" uid="uid://bg42d5pwurbrd" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Cabine/BulleV3_Cabine_6.png" id="cabine_6"]
+[ext_resource type="Texture2D" uid="uid://ds786pt1ug3ai" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Cabine/BulleV3_Cabine_7.png" id="cabine_7"]
+[ext_resource type="Texture2D" uid="uid://b4344uqygqh84" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Cabine/BulleV3_Cabine_8.png" id="cabine_8"]
+[ext_resource type="Texture2D" uid="uid://lmnrnpxrd3u3" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Cabine/BulleV3_Cabine_9.png" id="cabine_9"]
+[ext_resource type="Texture2D" uid="uid://b7tsoektej3s2" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Cabine/BulleV3_Cabine_10.png" id="cabine_10"]
+[ext_resource type="Texture2D" uid="uid://ccpsx06nnuyhy" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Cabine/BulleV3_Cabine_11.png" id="cabine_11"]
+[ext_resource type="Texture2D" uid="uid://h5tfwnsk5c8o" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Cabine/BulleV3_Cabine_12.png" id="cabine_12"]
+[ext_resource type="Texture2D" uid="uid://dw825ud7r4fap" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_1.png" id="R1"]
+[ext_resource type="Texture2D" uid="uid://k7s5xdd5gn7m" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_2.png" id="R2"]
+[ext_resource type="Texture2D" uid="uid://b7k4ayoe4xcy8" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_3.png" id="R3"]
+[ext_resource type="Texture2D" uid="uid://b3ui1dqadops6" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_4.png" id="R4"]
+[ext_resource type="Texture2D" uid="uid://b133s03y5flth" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_5.png" id="R5"]
+[ext_resource type="Texture2D" uid="uid://yurakyw1f54b" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_6.png" id="R6"]
+[ext_resource type="Texture2D" uid="uid://dxqsbo1low6lh" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_7.png" id="R7"]
+[ext_resource type="Texture2D" uid="uid://dprm06oub75iq" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_8.png" id="R8"]
+[ext_resource type="Texture2D" uid="uid://xxp3og6jpaa8" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_9.png" id="R9"]
+[ext_resource type="Texture2D" uid="uid://17wsyaielsxm" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_10.png" id="R10"]
+[ext_resource type="Texture2D" uid="uid://bif4rnue3da2w" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_11.png" id="R11"]
+[ext_resource type="Texture2D" uid="uid://cfr2tncnfcid8" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_12.png" id="R12"]
+[ext_resource type="Texture2D" uid="uid://c1y6cjv4df83q" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_13.png" id="R13"]
+[ext_resource type="Texture2D" uid="uid://l6jpe7ynblw5" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_14.png" id="R14"]
+[ext_resource type="Texture2D" uid="uid://b46u2ll4xfgl" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_15.png" id="R15"]
+[ext_resource type="Texture2D" uid="uid://dj5gwkikhk4v" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_16.png" id="R16"]
+[ext_resource type="Texture2D" uid="uid://bn8tq868l8nov" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_17.png" id="R17"]
+[ext_resource type="Texture2D" uid="uid://lbbs3wuluqjc" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_18.png" id="R18"]
+[ext_resource type="Texture2D" uid="uid://dspcjag5o46en" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_19.png" id="R19"]
+[ext_resource type="Texture2D" uid="uid://c8uqc148rs50u" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_20.png" id="R20"]
+[ext_resource type="Texture2D" uid="uid://jk83pb8kncb2" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_21.png" id="R21"]
+[ext_resource type="Texture2D" uid="uid://br2whc78h6d1" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_22.png" id="R22"]
+[ext_resource type="Texture2D" uid="uid://8d5wjrlllmf2" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_23.png" id="R23"]
+[ext_resource type="Texture2D" uid="uid://cem31djmog0nl" path="res://assets/sprites/Magasin/BulleV3/BulleV3_Retrait/BulleV3_Retrait_24.png" id="R24"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_702tw"]
 size = Vector2(39, 57)
-
-[sub_resource type="SpriteFrames" id="SpriteFrames_chaine"]
-animations = [{
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("431_c1")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("432_c2")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("433_c3")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("434_c4")
-}],
-"loop": 1,
-"name": &"default",
-"speed": 6.0
-}]
-
-[sub_resource type="SpriteFrames" id="SpriteFrames_retrait"]
-animations = [{
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("R1")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("R2")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("R3")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("R4")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("R5")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("R6")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("R7")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("R8")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("R9")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("R10")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("R11")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("R12")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("R13")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("R14")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("R15")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("R16")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("R17")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("R18")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("R19")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("R20")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("R21")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("R22")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("R23")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("R24")
-}],
-"loop": 0,
-"name": &"default",
-"speed": 24.0
-}]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_702tw"]
 animations = [{
@@ -263,6 +137,106 @@ animations = [{
 "loop": 0,
 "name": &"default",
 "speed": 12.0
+}]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_chaine"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("431_c1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("432_c2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("433_c3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("434_c4")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 6.0
+}]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_retrait"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("R1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R8")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R9")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R10")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R11")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R12")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R13")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R14")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R15")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R16")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R17")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R18")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R19")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R20")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R21")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R22")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R23")
+}, {
+"duration": 1.0,
+"texture": ExtResource("R24")
+}],
+"loop": 0,
+"name": &"default",
+"speed": 24.0
 }]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_3m2ya"]
@@ -468,20 +442,22 @@ energy_type = 2
 texture_filter = 1
 sprite_frames = SubResource("SpriteFrames_702tw")
 autoplay = "default"
-[node name="AnimatedSprite2D_chaine" type="AnimatedSprite2D" parent="."]
+
+[node name="AnimatedSprite2D_chaine" type="AnimatedSprite2D" parent="." unique_id=2022949453]
 z_index = 6
 texture_filter = 1
 sprite_frames = SubResource("SpriteFrames_chaine")
 autoplay = "default"
 
-[node name="AnimatedSprite2D_retrait" type="AnimatedSprite2D" parent="."]
+[node name="AnimatedSprite2D_retrait" type="AnimatedSprite2D" parent="." unique_id=962041778]
 visible = false
 z_index = 6
 texture_filter = 1
 sprite_frames = SubResource("SpriteFrames_retrait")
 
-[node name="Receptacle" parent="." instance=ExtResource("426_rvsc")]
+[node name="Receptacle" parent="." unique_id=1922054689 instance=ExtResource("426_rvsc")]
 z_index = 5
+position = Vector2(16, -12)
 
 [node name="AnimatedSprite2D_explosion" type="AnimatedSprite2D" parent="." unique_id=221593350]
 z_index = 6
@@ -542,3 +518,4 @@ sprite_frames = ExtResource("407_icons")
 animation = &"Icone_AtkG1"
 
 [node name="SpawnerObjet" parent="." unique_id=1088749077 instance=ExtResource("406_spawn")]
+position = Vector2(26, 33)

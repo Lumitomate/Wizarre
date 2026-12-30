@@ -95,6 +95,9 @@ const FADE_ICONES := 0.2
 ## Facteur d'accélération du rituel quand un bouton d'attaque est tenu
 ## appuyé ou mashé (cf. en-tête de classe).
 const BOOST_RITUEL := 1.5
+## Fraction de la charge sur laquelle la lumière monte en opacité (la
+## montée en luminosité est progressive sur le début du remplissage).
+const FONDU_LUMIERE := 0.18
 ## Durée (s) pendant laquelle un appui isolé compte encore comme un mash
 ## actif (le bouton peut être relâché entre deux taps).
 const FENETRE_MASH := 0.35
@@ -155,6 +158,16 @@ var _vitesse := 1.0
 var _mash := 0.0
 ## Nombre de frames VISIBLES de la lumière (on retire la frame 0, vide).
 var _nb_frames_lumiere := 6
+## Charge (0..1) de la jauge de chaque bouton : le MAINTIEN la remplit,
+## le relâchement la vide — quand elle est pleine, le réceptacle descend
+## (cf. _avancer_charge). Restauré de l'ancienne cabine.
+var _charge: Array[float] = [0.0, 0.0, 0.0]
+## Durée (s) du remplissage complet d'une jauge.
+var _duree_charge := 1.0
+## Jauge pleine mais glissement pas encore arrivé : la descente part
+## dès l'arrivée au-dessus de l'emplacement.
+var _confirmation_en_attente := false
+var _emplacement_en_attente := -1
 
 var _emplacement_choisi := -1
 var _type_choisi := -1
@@ -195,6 +208,7 @@ func _ready() -> void:
 		_porte.sprite_frames.get_frame_count(_porte.animation) - 2, 1)
 	_nb_frames_lumiere = maxi(
 		_boutons_lumiere[0].sprite_frames.get_frame_count(_boutons_lumiere[0].animation) - 1, 1)
+	_duree_charge = _duree_lumiere()
 	# Les 3 lumières commencent sur la frame VIDE (aucune allumée au
 	# repos, cf. SpriteFrames : frame 0 = texture nulle).
 	for lumiere in _boutons_lumiere:
@@ -227,6 +241,7 @@ func _process(delta: float) -> void:
 	match etat:
 		Etat.OCCUPIED:
 			_lire_entree()
+			_avancer_charge(delta)
 			# L'objet posé disparaît à la frame 3 de l'explosion.
 			if _explosion.visible and objet != null \
 					and is_instance_valid(objet) and objet.visible \
@@ -308,14 +323,8 @@ func appui_bouton(emplacement: int, enfonce: bool) -> void:
 		_mash = FENETRE_MASH
 	if not _voyageur_actif:
 		return
-	if bord_montant:
+	if bord_montant and _voyageur_actif:
 		_lancer_glissement(emplacement)
-	elif not enfonce:
-		# Relâchement en pleine descente : remontée brusque à sa place
-		# sur la chaîne (aucune installation, aucune munition consommée).
-		if _choregraphie == Choregraphie.DESCENTE:
-			_arreter_choregraphie()
-			_receptacle.position = _position_sur_chaine
 
 
 func est_inerte() -> bool:
@@ -458,7 +467,6 @@ func _lancer_glissement(emplacement: int) -> void:
 func _lancer_transport(cible: Vector2, emplacement: int) -> void:
 	_arreter_choregraphie()
 	_emplacement_sur_chaine = emplacement
-	_maj_boutons_lumiere()
 	if _receptacle.position.distance_squared_to(cible) < 0.01:
 		_transport_termine()
 		return
@@ -525,20 +533,23 @@ func _transport_termine() -> void:
 		_transport_initial = false
 		_lancer_transport(_marker_survol.position, -1)
 		return
-	# Un bouton tenu : aller au-dessus de son emplacement. Si le voyageur
-	# y est DÉJÀ, c'est la descente qui démarre (sinon on tournerait en
-	# boucle entre le marker 2 et l'emplacement).
-	for i in range(3):
-		if _appuye[i]:
-			if _emplacement_sur_chaine == i:
-				_lancer_descente(i)
-			else:
-				_lancer_glissement(i)
-			return
-	# Au-dessus d'un emplacement (-1 = au parking) : un bouton déjà tenu
-	# lance la descente.
-	if _emplacement_sur_chaine >= 0 and _appuye[_emplacement_sur_chaine]:
+	# Une jauge s'est remplie pendant le glissement : la descente part
+	# dès l'arrivée au-dessus de l'emplacement attendu.
+	if _confirmation_en_attente \
+			and _emplacement_en_attente == _emplacement_sur_chaine \
+			and _charge[_emplacement_sur_chaine] >= 1.0:
+		_confirmation_en_attente = false
+		_emplacement_en_attente = -1
 		_lancer_descente(_emplacement_sur_chaine)
+		return
+	# Un bouton tenu : aller au-dessus de son emplacement (la jauge se
+	# remplit pendant le trajet ; la descente partira quand elle sera
+	# pleine). Si le voyageur y est déjà, ne rien relancer : la jauge
+	# pleine s'en charge (sinon boucle marker 2 ↔ emplacement).
+	for i in range(3):
+		if _appuye[i] and _emplacement_sur_chaine != i:
+			_lancer_glissement(i)
+			return
 
 
 ## Descente progressive vers l'emplacement (la base : le réceptacle
@@ -556,20 +567,75 @@ func _lancer_descente(emplacement: int) -> void:
 
 func _arrivee() -> void:
 	_tween_chore = null
-	if _choregraphie == Choregraphie.DESCENTE and _voyageur_actif \
-			and _appuye[_emplacement_sur_chaine]:
+	# La descente n'est lancée QUE par une jauge pleine (choix validé) :
+	# elle mène toujours à l'installation.
+	if _choregraphie == Choregraphie.DESCENTE and _voyageur_actif:
 		_installer(_emplacement_sur_chaine)
 	else:
 		_receptacle.position = _position_sur_chaine
 		_choregraphie = Choregraphie.AUCUNE
 
 
-## Allume la lumière du bouton dont l'emplacement est ciblé (et éteint
-## les autres) : l'unique retour visuel des boutons en V3.
-func _maj_boutons_lumiere() -> void:
-	for i in range(3):
-		var cible := i == _emplacement_sur_chaine and _voyageur_actif
-		_boutons_lumiere[i].frame = _nb_frames_lumiere if cible else 0
+## Remplit la jauge du bouton tant qu'il est tenu, la vide sinon. Quand
+## une jauge atteint le plein, le réceptacle descend vers l'emplacement
+## (système de l'ancienne cabine, restauré : le maintien ajoute au sac).
+## Vitesse normale TOUJOURS : le boost du rituel ne s'applique pas à la
+## charge.
+func _avancer_charge(delta: float) -> void:
+	if not _voyageur_actif:
+		return
+	var pas := delta / maxf(_duree_charge, 0.001)
+	for t in range(3):
+		if _charge[t] >= 1.0:
+			continue
+		var avant := _charge[t]
+		_charge[t] = clampf(_charge[t] + (pas if _appuye[t] else -pas),
+			0.0, 1.0)
+		_actualiser_bouton_lumiere(t)
+		if avant < 1.0 and _charge[t] >= 1.0:
+			_jauge_pleine(t)
+			return
+
+
+## Une jauge vient d'atteindre le plein : si le réceptacle est déjà
+## au-dessus de l'emplacement, la descente démarre ; sinon on s'y rend
+## d'abord (la descente partira à l'arrivée, cf. _transport_termine).
+func _jauge_pleine(t: int) -> void:
+	if _choregraphie == Choregraphie.DESCENTE:
+		return
+	if _emplacement_sur_chaine == t \
+			and _choregraphie == Choregraphie.AUCUNE:
+		_lancer_descente(t)
+		return
+	_lancer_glissement(t)
+	_confirmation_en_attente = true
+	_emplacement_en_attente = t
+
+
+## La frame 0 est VIDE : elle ne sert qu'à l'état éteint. Dès que la
+## charge commence, on passe à la frame 1 (première vraie frame) et on
+## progresse sur les frames 1..N ; l'opacité monte sur le début de la
+## charge pour un allumage progressif, sans saut.
+func _actualiser_bouton_lumiere(emplacement: int) -> void:
+	var lumiere := _boutons_lumiere[emplacement]
+	var charge := clampf(_charge[emplacement], 0.0, 1.0)
+	if charge <= 0.0:
+		lumiere.frame = 0
+		lumiere.modulate.a = 1.0
+		return
+	lumiere.frame = 1 + clampi(floori(charge * float(_nb_frames_lumiere)),
+		0, _nb_frames_lumiere - 1)
+	lumiere.modulate.a = clampf(charge / FONDU_LUMIERE, 0.0, 1.0)
+
+
+## Durée de remplissage d'une jauge : les frames visibles de la lumière
+## à la vitesse de son animation (~1 s avec les SpriteFrames actuels).
+func _duree_lumiere() -> float:
+	var p: AnimatedSprite2D = _boutons_lumiere[0]
+	var vitesse := p.sprite_frames.get_animation_speed(p.animation)
+	if _nb_frames_lumiere <= 0 or vitesse <= 0.0:
+		return 1.0
+	return float(_nb_frames_lumiere) / vitesse
 
 
 func _sortir_receptacles() -> Tween:
@@ -760,13 +826,18 @@ func _installer(emplacement: int) -> void:
 	_type_choisi = objet.item_attack_type
 	_tier_choisi = _tier_projete(emplacement, _type_choisi)
 	_receptacle.visible = false
+	_charge = [0.0, 0.0, 0.0]
+	_confirmation_en_attente = false
+	_emplacement_en_attente = -1
+	for lumiere in _boutons_lumiere:
+		lumiere.frame = 0
+		lumiere.modulate.a = 1.0
 	var receptacle := _receptacles[emplacement]
 	receptacle.visible = true
 	receptacle.position = _positions_receptacles[emplacement] \
 		+ Vector2(0.0, -SORTIE_RECEPTACLES)
 	receptacle.set_attaque(_type_choisi)
 	receptacle.set_munitions(sorcier.energy_counts[emplacement])
-	_maj_boutons_lumiere()
 	etat = Etat.RETRACTING
 	_masquer_icones_panneau()
 	# On attend le repli complet avant d'ouvrir la cabine (et libérer le

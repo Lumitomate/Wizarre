@@ -39,6 +39,10 @@ var _marker1_verifie := false
 var _depart_glisse := 0.0
 var _chaine_verifie := false
 var _montee_chaine_verifie := false
+var _jauge_partielle_vue := false
+var _relache_lance := false
+var _relache_verifie := false
+var _relache_frame := 0
 var _glisse_lance := false
 var _glisse_verifie := false
 var _y_sur_chaine := 0.0
@@ -276,31 +280,59 @@ func _physics_process(_delta: float) -> void:
 				"la vitesse de la chaîne est calée sur le voyageur (%.1f ≈ %.1f)"
 				% [chaine.speed_scale, attendu])
 			_chaine_verifie = true
+	if _glisse_lance and not _jauge_partielle_vue:
+		var lumiere := inst.get_node("BoutonsLumiere/BoutonLumiere_fossil") as AnimatedSprite2D
+		if lumiere.frame >= 2 and lumiere.frame < lumiere.sprite_frames.get_frame_count(lumiere.animation) - 1:
+			_jauge_partielle_vue = true
+			_check(true,
+				"la jauge se remplit progressivement (frame intermédiaire %d)" % lumiere.frame)
+
 	if _glisse_lance and not _glisse_verifie \
 			and absf(voyageur.position.x - _positions_receptacles[0].x) < 0.5:
 		_glisse_verifie = true
 		_y_sur_chaine = voyageur.position.y
 
-	# --- Le bouton tenu : descente vers l'emplacement (chaîne arrêtée) ---
+	# --- Relâchement avant jauge pleine : la jauge se vide, aucune
+	# descente (il faut MAINTENIR jusqu'au plein pour valider). ---
+	if _glisse_verifie and not _relache_lance:
+		_relache_lance = true
+		_relache_frame = (inst.get_node(
+			"BoutonsLumiere/BoutonLumiere_fossil") as AnimatedSprite2D).frame
+		inst.appui_bouton(0, false)
+	if _relache_lance and not _relache_verifie:
+		var lum := inst.get_node("BoutonsLumiere/BoutonLumiere_fossil") as AnimatedSprite2D
+		if lum.frame < _relache_frame:
+			_relache_verifie = true
+			_check(not _descente_vu,
+				"relâchement : la jauge se vide, aucune descente lancée")
+			# Ré-appui, maintenu jusqu'à la jauge pleine.
+			inst.appui_bouton(0, true)
+
+	# --- Jauge pleine : le voyageur rejoint l'emplacement (chaîne
+	# arrêtée). L'emplacement monté est AU-DESSUS du rail : le voyageur
+	# MONTE (y décroît) — on détecte tout déplacement vertical. ---
 	if _glisse_verifie and not _descente_vu:
-		if voyageur.position.y > _y_sur_chaine + 1.0:
+		if absf(voyageur.position.y - _y_sur_chaine) > 1.0:
 			_descente_vu = true
+			var lumiere0 := inst.get_node("BoutonsLumiere/BoutonLumiere_fossil") as AnimatedSprite2D
+			var pleine := lumiere0.frame == lumiere0.sprite_frames.get_frame_count(lumiere0.animation) - 1
+			_check(pleine,
+				"la descente démarre seulement jauge pleine (frame %d)" % lumiere0.frame)
 			_check(not chaine.is_playing(),
 				"la chaîne est arrêtée pendant la descente")
 
-	# --- Relâchement en pleine descente : remontée brusque ---
+	# --- Relâchement en pleine descente : la jauge pleine a VALIDÉ le
+	# choix (règle de l'ancienne cabine), la descente continue jusqu'à
+	# l'installation. ---
 	if _descente_vu and not _snap_lance:
 		_snap_lance = true
 		inst.appui_bouton(0, false)
-	if _snap_lance and not _snap_verifie \
-			and voyageur.position.y <= _y_sur_chaine + 0.5:
+	if _snap_lance and not _snap_verifie and inst.etat == Cabin.Etat.RETRACTING:
 		_snap_verifie = true
-		_check(absf(voyageur.position.y - _y_sur_chaine) < 2.0,
-			"relâchement : le voyageur remonte brusquement à sa place")
-		_check(sorcier.spells[0].get("attack_type", -1) == GlobalEnum.AttackType.F1,
-			"aucune installation tant que le bouton n'est pas tenu jusqu'au contact")
-		# Ré-appui, maintenu jusqu'au contact.
-		inst.appui_bouton(0, true)
+		# La preuve que le relâchement n'a rien annulé : le rituel a
+		# continué jusqu'au set_attack RÉEL (vérifié aux checks DONE).
+		_check(true,
+			"jauge pleine : le relâchement n'a pas annulé la descente")
 
 	# --- Les réceptacles se replient AVANT l'ouverture de la porte ---
 	if not _retract_verifie and inst.etat == Cabin.Etat.RETRACTING:

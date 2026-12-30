@@ -54,6 +54,21 @@ const RECEPTACLE_VISUEL_SCENE := preload(
 ## repère est effacé par le shader — ils s'enfoncent visuellement dans
 ## la machine en redescendant et en émergent en montant. DÉPLACE LE
 ## REPÈRE À LA SOURIS pour régler la hauteur.
+## Durée de CHAQUE phase de la chorégraphie de retrait (s) : l'anim
+## (24 frames) est redistribuée sur cette durée. RÉGLABLE DANS
+## L'INSPECTOR.
+@export var duree_retrait := 0.7
+## Centre vertical du réceptacle DESSINÉ dans chaque frame de l'anim de
+## retrait (0..23, en pixels de la texture 17x33) — le réceptacle réel
+## suit ce dessin frame par frame pendant la remontée (il « reste dans
+## le rectangle »). Mesuré sur les PNG.
+const CENTRES_RETRAIT: Array[float] = [
+	20.0, 19.5, 19.0, 18.5, 18.0, 17.0, 16.0, 16.0, 15.0, 14.0,
+	14.5, 14.5, 14.5, 14.5, 14.5, 13.0, 11.5, 10.5, 9.5, 8.5,
+	7.5, 7.5, 7.5, 7.5,
+]
+## Centre vertical de la texture de l'anim (33 px / 2).
+const CENTRE_FRAME_RETRAIT := 16.5
 ## Décalage entre le centre du sprite « retrait » (17x33) et le centre
 ## du réceptacle qu'il recouvre : aligne le réceptacle dessiné dans
 ## l'anim sur le réceptacle réel de l'emplacement occupé. RÉGLABLE DANS
@@ -197,10 +212,13 @@ var _emplacement_en_attente := -1
 ## porte attend qu'il soit terminé (les réceptacles redescendent
 ## toujours AVANT que la porte ne se rouvre).
 var _repli_en_cours := false
-## Les anciens réceptacles garés sur la chaîne après un remplacement
-## (identités visuelles séparées du réceptacle neuf). Libérés à la
-## réouverture de la porte.
-var _gares: Array[Node2D] = []
+## L'emplacement dont le réceptacle est en cours de retrait/garé sur la
+## chaîne (-1 = aucun). C'est le NŒUD RÉEL qui rejoint la chaîne (il
+## « reste dans le rectangle » de l'anim) — plus de doublon.
+var _emplacement_gare := -1
+## Phase de la chorégraphie de retrait : 0 = inactive, 1 = enfoncement
+## (anim en sens inverse), 2 = remontée (anim en avant).
+var _phase_retrait := 0
 
 var _emplacement_choisi := -1
 var _type_choisi := -1
@@ -319,7 +337,7 @@ func rearmer() -> void:
 		spawner.spawn_object()
 	etat = Etat.ACTIVE
 	_zone_entree.monitoring = true
-	_liberer_gares()
+	_reinitialiser_emplacement_gare()
 
 
 ## Scelle la cabine pour toute la visite (règle « un seul objet par
@@ -342,7 +360,6 @@ func sceller() -> void:
 ## Le sorcier entre : la cabine se verrouille autour de lui et démarre le
 ## rituel de choix. Appelée par la détection physique.
 func entrer(s: Sorcerer) -> void:
-	_liberer_gares()
 	if verrouillee or etat != Etat.ACTIVE or s == null:
 		return
 	if objet == null or not is_instance_valid(objet):
@@ -350,8 +367,8 @@ func entrer(s: Sorcerer) -> void:
 	sorcier = s
 	sorcier.cabin_lock = true
 	_reinitialiser_vitesse()
-	# Sécurité : les réceptacles garés du rituel précédent sont libérés.
-	_liberer_gares()
+	# Sécurité : le réceptacle garé du rituel précédent est réinitialisé.
+	_reinitialiser_emplacement_gare()
 	# Un emplacement levé à l'entrée (sélection pour attraper un objet) doit être
 	# rabattu : le sac va être masqué pendant le rituel, et à sa
 	# réapparition aucun emplacement ne doit rester levé (cf. test
@@ -384,7 +401,8 @@ func appui_bouton(emplacement: int, enfonce: bool) -> void:
 	if not _voyageur_actif:
 		return
 	if bord_montant and _voyageur_actif \
-			and _choregraphie != Choregraphie.DESCENTE:
+			and _choregraphie != Choregraphie.DESCENTE \
+			and _choregraphie != Choregraphie.RETRAIT:
 		_lancer_glissement(emplacement)
 
 
@@ -514,7 +532,7 @@ func _ouvrir_cabine() -> void:
 ## DESCENDRE vers lui, relâcher le fait remonter brusquement. Ces
 ## déplacements sont le signal du joueur : JAMAIS accélérés par le boost.
 
-enum Choregraphie { AUCUNE, GLISSEMENT, DESCENTE }
+enum Choregraphie { AUCUNE, GLISSEMENT, DESCENTE, RETRAIT }
 
 
 func _arreter_choregraphie() -> void:
@@ -605,12 +623,16 @@ func _transport_termine() -> void:
 		return
 	# Une jauge s'est remplie pendant le glissement : le voyageur arrive,
 	# MARQUE UN ARRÊT au-dessus de l'emplacement, puis descend (comme
-	# les tuyaux de l'ancienne cabine).
+	# les tuyaux de l'ancienne cabine). Emplacement occupé : c'est la
+	# chorégraphie de retrait qui prend le relais.
 	if _confirmation_en_attente \
 			and _emplacement_en_attente == _emplacement_sur_chaine \
 			and _charge[_emplacement_sur_chaine] >= 1.0:
 		_confirmation_en_attente = false
 		_emplacement_en_attente = -1
+		if _receptacles[_emplacement_sur_chaine].visible:
+			_lancer_retrait(_emplacement_sur_chaine)
+			return
 		_tween_chore = create_tween()
 		_tween_chore.tween_interval(arret_sur_emplacement)
 		_tween_chore.tween_callback(_lancer_descente.bind(
@@ -637,38 +659,85 @@ func _lancer_descente(emplacement: int) -> void:
 	_tween_chore.tween_property(_receptacle, "position",
 		_receptacles[emplacement].position, duree_descente)
 	_tween_chore.finished.connect(_arrivee, CONNECT_ONE_SHOT)
-	if _receptacles[emplacement].visible:
-		# Variante RÉTRAINT : l'emplacement est occupé. L'anim de
-		# retrait se joue au-dessus du cadre existant — l'ancien
-		# réceptacle se soulève pour laisser passer le neuf DESSOUS,
-		# puis repose sur la chaîne (il sera garé à l'arrivée).
-		_lancer_anim_retrait(emplacement, duree_descente)
 
 
-## Lance l'anim de retrait au-dessus du réceptacle occupé, calée exactement
-## sur `duree` (la durée de descente du voyageur) : l'anim finit quand le
-## voyageur arrive.
-func _lancer_anim_retrait(emplacement: int, duree: float) -> void:
+## ── Chorégraphie de retrait (ticket #19, retour de grill) ──────────────
+## PHASE 1 — l'anim joue EN SENS INVERSE (24 → 1) au-dessus de
+## l'emplacement occupé : le « rectangle » de l'anim descend de la
+## chaîne et vient se poser SUR l'ancien réceptacle (aligné par
+## Offset Retrait). Le voyageur attend au survol.
+## PHASE 2 — l'anim rejoue EN AVANT (1 → 24) et le réceptacle RÉEL suit
+## le dessin frame par frame (il « reste dans le rectangle ») :
+##   - à la frame 8, PAUSE : l'ancien est figé au centre du carré de la
+##     frame 8, et le NOUVEAU réceptacle descend prendre sa place ;
+##   - au contact, le sort est remplacé et la remontée reprend ;
+##   - l'anim finit en déposant l'ancien réceptacle À PLAT SUR LA
+##     CHAÎNE — c'est LUI le garé (plus de doublon).
+func _lancer_retrait(emplacement: int) -> void:
+	_choregraphie = Choregraphie.RETRAIT
+	_emplacement_sur_chaine = emplacement
+	_emplacement_gare = emplacement
+	_phase_retrait = 1
 	_retrait.position = _receptacles[emplacement].position + offset_retrait
-	_retrait.frame = 0
-	var fps: float = _retrait.sprite_frames.get_animation_speed(&"default")
-	var nb: float = _retrait.sprite_frames.get_frame_count(&"default")
-	_retrait.speed_scale = nb / maxf(fps * duree, 0.01)
+	_retrait.speed_scale = _retrait.sprite_frames.get_frame_count(&"default") \
+		/ maxf(_retrait.sprite_frames.get_animation_speed(&"default")
+			* duree_retrait, 0.01)
+	# L'anim de retrait boucle par défaut : la chorégraphie a besoin de
+	# la fin de lecture (la phase 1 enchaîne sur la phase 2).
+	_retrait.sprite_frames.set_animation_loop(&"default", false)
+	if not _retrait.frame_changed.is_connected(_on_retrait_frame_changed):
+		_retrait.frame_changed.connect(_on_retrait_frame_changed)
+	if not _retrait.animation_finished.is_connected(_on_retrait_anim_finie):
+		_retrait.animation_finished.connect(_on_retrait_anim_finie)
+	_retrait.frame = _retrait.sprite_frames.get_frame_count(&"default") - 1
 	_retrait.visible = true
-	_retrait.play(&"default")
-	# Le neuf passe DERRIÈRE l'ancien qui se soulève (racine 3 :
-	# cadre 4 / icône 5, sous l'anim de retrait à 6).
-	_receptacle.z_index = 3
+	_retrait.play_backwards(&"default")
+
+
+func _on_retrait_anim_finie() -> void:
+	if _phase_retrait == 1:
+		# L'enfoncement est fini : le rectangle est posé sur l'ancien
+		# réceptacle. La remontée démarre (sens avant).
+		_phase_retrait = 2
+		_retrait.frame = 0
+		_retrait.play(&"default")
+	else:
+		# La remontée est finie : l'ancien est déposé à plat sur la
+		# chaîne — il y RESTE, garé, jusqu'à la sortie du sorcier.
+		_retrait.visible = false
+		_retrait.stop()
+		_choregraphie = Choregraphie.AUCUNE
+
+
+func _on_retrait_frame_changed() -> void:
+	if _phase_retrait != 2:
+		return
+	var emp := _emplacement_gare
+	if emp < 0:
+		return
+	# Le réceptacle réel SUIT le dessin : il reste dans le rectangle.
+	_receptacles[emp].position = _retrait.position + Vector2(0.0,
+		CENTRES_RETRAIT[_retrait.frame] - CENTRE_FRAME_RETRAIT)
+	# Frame 8 : PAUSE — le nouveau réceptacle descend prendre sa place
+	# pendant que l'ancien est figé au centre du carré de la frame 8.
+	if _retrait.frame == 7 and _tween_chore == null:
+		_retrait.pause()
+		_tween_chore = create_tween()
+		_tween_chore.tween_property(_receptacle, "position",
+			_positions_receptacles[emp], duree_descente)
+		_tween_chore.finished.connect(_arrivee, CONNECT_ONE_SHOT)
 
 
 func _arrivee() -> void:
 	_tween_chore = null
-	_retrait.visible = false
-	_retrait.stop()
-	_receptacle.z_index = 7
 	# La descente n'est lancée QUE par une jauge pleine (choix validé) :
 	# elle mène toujours à l'installation.
-	if _choregraphie == Choregraphie.DESCENTE and _voyageur_actif:
+	if _voyageur_actif and (_choregraphie == Choregraphie.DESCENTE \
+			or _choregraphie == Choregraphie.RETRAIT):
+		if _choregraphie == Choregraphie.RETRAIT:
+			# Contact : la remontée de l'ancien reprend (il finit sur la
+			# chaîne pendant que l'installation se poursuit).
+			_retrait.play(&"default")
 		_installer(_emplacement_sur_chaine)
 	else:
 		_receptacle.position = _position_sur_chaine
@@ -700,11 +769,15 @@ func _avancer_charge(delta: float) -> void:
 ## au-dessus de l'emplacement, la descente démarre ; sinon on s'y rend
 ## d'abord (la descente partira à l'arrivée, cf. _transport_termine).
 func _jauge_pleine(t: int) -> void:
-	if _choregraphie == Choregraphie.DESCENTE:
+	if _choregraphie == Choregraphie.DESCENTE \
+			or _choregraphie == Choregraphie.RETRAIT:
 		return
 	if _emplacement_sur_chaine == t \
 			and _choregraphie == Choregraphie.AUCUNE:
-		_lancer_descente(t)
+		if _receptacles[t].visible:
+			_lancer_retrait(t)
+		else:
+			_lancer_descente(t)
 		return
 	_lancer_glissement(t)
 	_confirmation_en_attente = true
@@ -774,15 +847,21 @@ func _replier_receptacles() -> Tween:
 	var t := create_tween()
 	t.set_parallel(true)
 	for i in range(3):
+		if i == _emplacement_gare:
+			# Le réceptacle garé suit sa remontée vers la chaîne : le
+			# repli ne le touche pas.
+			continue
 		# Miroir de la montée : ils redescendent dans la machine avant
 		# de se cacher.
 		t.tween_property(_receptacles[i], "position",
 			_positions_receptacles[i] + Vector2(0.0, SORTIE_RECEPTACLES),
 			DUREE_SORTIE_RECEPTACLES)
 	t.chain().tween_callback(func() -> void:
-		for receptacle in _receptacles:
-			receptacle.visible = false
-			receptacle.set_attaque(-1))
+		for i in range(3):
+			if i == _emplacement_gare:
+				continue
+			_receptacles[i].visible = false
+			_receptacles[i].set_attaque(-1))
 	_tweens_receptacles = [t]
 	return t
 
@@ -943,18 +1022,19 @@ func _installer(emplacement: int) -> void:
 		lumiere.frame = 0
 		lumiere.modulate.a = 1.0
 	var receptacle := _receptacles[emplacement]
-	if receptacle.visible:
-		# Remplacement : l'ANCIEN réceptacle est garé sur la chaîne
-		# (doublon visuel indépendant — il restera visible jusqu'à la
-		# réouverture de la porte).
-		_garer_ancien_receptacle(emplacement)
-	# Le voyageur vient de rejoindre le réceptacle d'emplacement à SA
-	# position actuelle : il prend le sort SUR PLACE, sans saut vers la
-	# position montée (sinon il se téléporte au-dessus du rail avant le
-	# repli). Le voyageur disparaît : la relève est continue.
-	receptacle.visible = true
-	receptacle.set_attaque(_type_choisi)
-	receptacle.set_munitions(sorcier.energy_counts[emplacement])
+	if emplacement == _emplacement_gare:
+		# REMPLACEMENT : l'ancien réceptacle est en remontée vers la
+		# chaîne (c'est LUI le garé, il reste dans le rectangle de
+		# l'anim) — on ne touche ni son affichage (il garde le vieil
+		# sort) ni sa position ; il sera réinitialisé à la sortie.
+		pass
+	else:
+		# Le voyageur vient de rejoindre le réceptacle d'emplacement à
+		# SA position actuelle : il prend le sort SUR PLACE, sans saut.
+		# Le voyageur disparaît : la relève est continue.
+		receptacle.visible = true
+		receptacle.set_attaque(_type_choisi)
+		receptacle.set_munitions(sorcier.energy_counts[emplacement])
 	etat = Etat.RETRACTING
 	_masquer_icones_panneau()
 	# On attend le repli complet avant d'ouvrir la cabine (et libérer le
@@ -1001,29 +1081,17 @@ func _appliquer_ligne(receptacle: Node2D, ligne_globale: float) -> void:
 			sprite.material.set_shader_parameter("ligne_y", ligne_globale)
 
 
-## Pose une copie visuelle de l'ancien réceptacle de l'emplacement
-## `emplacement` sur la chaîne, à la verticale de son emplacement. Le
-## nœud d'emplacement, lui, va recevoir le sort neuf.
-func _garer_ancien_receptacle(emplacement: int) -> void:
-	var gare: ReceptacleVisuel = RECEPTACLE_VISUEL_SCENE.instantiate()
-	gare.position = Vector2(_receptacles[emplacement].position.x,
-		_marker_survol.position.y)
-	gare.set_attaque(_receptacles[emplacement].type_attaque)
-	gare.set_munitions(_receptacles[emplacement].munitions)
-	# Posé SUR la chaîne (z comme elle ; ajouté après : devant à z égal).
-	gare.z_index = 6
-	_appliquer_ligne(gare, _ligne_globale())
-	add_child(gare)
-	_gares.append(gare)
-
-
-## Libère les réceptacles garés (fin de leur service : ils restent
-## visibles jusqu'à la réouverture de la porte).
-func _liberer_gares() -> void:
-	for gare in _gares:
-		if is_instance_valid(gare):
-			gare.queue_free()
-	_gares.clear()
+## Réinitialise le réceptacle garé (fin de son service, à la sortie du
+## sorcier) : retour à sa place d'éditeur, caché — la prochaine
+## fermeture de porte le fera remonter avec le sort ACTUEL.
+func _reinitialiser_emplacement_gare() -> void:
+	if _emplacement_gare < 0:
+		return
+	var receptacle := _receptacles[_emplacement_gare]
+	receptacle.position = _positions_receptacles[_emplacement_gare]
+	receptacle.visible = false
+	receptacle.set_attaque(-1)
+	_emplacement_gare = -1
 
 
 func _maj_sac() -> void:
@@ -1051,9 +1119,8 @@ func _on_body_exited(body: Node2D) -> void:
 	if etat == Etat.DONE and body == sorcier:
 		etat = Etat.INERT
 		_reinitialiser_vitesse()
-		# Le sorcier est sorti : les réceptacles garés ont terminé leur
-		# service (ils restent visibles jusqu'à la réouverture).
-		_liberer_gares()
+		# Le sorcier est sorti : le réceptacle garé a terminé son service.
+		_reinitialiser_emplacement_gare()
 		# Le sorcier est sorti : la machine retrouve son z_index de base.
 		_porte.z_index = _z_porte_base
 		sorcier_sorti.emit(body as Sorcerer)

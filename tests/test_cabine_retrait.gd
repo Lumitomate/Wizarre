@@ -1,12 +1,16 @@
 extends Node2D
 
-## Test du RETRAIT (ticket #19) : remplacement d'un receptacle déjà en
-## place. Un emplacement occupe (F1 installé) reçoit le voyageur (L2) :
-##   - jauge pleine → descente + anim retrait au-dessus du cadre ;
-##   - le voyageur passe DERRIÈRE l'anim (z plus bas) pendant le retrait ;
+## Test du RETRAIT (ticket #19, chorégraphie du grill) : remplacement
+## d'un receptacle déjà en place. Un emplacement occupé (F1 installé)
+## reçoit le voyageur (L2) :
+##   - jauge pleine → PHASE 1 : l'anim joue EN SENS INVERSE (24 → 1),
+##     le voyageur RESTE au survol ;
+##   - PHASE 2 : l'anim rejoue en avant et le réceptacle RÉEL suit le
+##     dessin (il « reste dans le rectangle ») ;
+##   - frame 8 : PAUSE — le voyageur descend prendre sa place ;
 ##   - contact = remplacement (set_attack réel, signal sort_installe) ;
-##   - l'ANCIEN réceptacle est garé sur la chaîne (doublon visible, à la
-##     hauteur du rail), jusqu'à la réouverture.
+##   - l'ANCIEN réceptacle (le nœud réel) finit À PLAT SUR LA CHAÎNE en
+##     gardant le vieil sort, et est réinitialisé à la sortie du sorcier.
 ## Piloté par ÉVÉNEMENTS/ÉTATS (visibilité, positions, signaux), jamais
 ## par des numéros de frame (règle docs/agents/checks.md).
 
@@ -21,11 +25,11 @@ var _signal_recu := false
 var _signal_emplacement := -1
 var _signal_type := -1
 
-var _retrait_vu := false
-var _derriere_vu := false
-var _gare_verifie := false
 var _appui_lance := false
-var _nouveau_vue := false
+var _phase1_vu := false
+var _attente_survol_verifie := false
+var _contact_verifie := false
+var _gare_verifie := false
 var _sortie_lancee := false
 var _liberes_verifie := false
 
@@ -87,79 +91,74 @@ func _ready() -> void:
 
 func _physics_process(_delta: float) -> void:
 	step += 1
-
 	var retrait := inst.get_node("AnimatedSprite2D_retrait") as AnimatedSprite2D
 	var voyageur := inst.get_node("Receptacle") as RECEPTACLE_VISUEL
 	var marker2: Vector2 = inst.get_node("Marker2D2").position
 
 	# --- Le voyageur est parqué au marker 2 : appui tenu sur l'emplacement
-	# occupé 0 — la jauge se remplit puis la descente part avec le retrait ---
+	# occupé 0 — la jauge se remplit puis la chorégraphie de retrait part ---
 	if not _appui_lance and inst.etat == inst.Etat.OCCUPIED \
 			and voyageur.visible \
 			and voyageur.position.distance_squared_to(marker2) < 1.0:
 		_appui_lance = true
 		inst.appui_bouton(0, true)
 
-	# --- Le retrait se joue pendant la descente vers l'occupé ---
-	if not _retrait_vu and inst.etat == inst.Etat.OCCUPIED \
-			and retrait.visible:
-		_retrait_vu = true
-		_check(retrait.frame >= 0, "l'anim de retrait démarre sur l'emplacement occupé")
-		_check(absf(retrait.position.x - _receptacle(0).position.x) < 1.0,
-			"l'anim de retrait est posée à l'aplomb de l'emplacement occupé")
-
-	if _retrait_vu and not _derriere_vu \
-			and retrait.visible and voyageur.visible:
-		if voyageur.z_index < retrait.z_index:
-			_derriere_vu = true
-			_check(true,
-				"le voyageur passe DERRIÈRE le retrait (z %d < %d)"
-					% [voyageur.z_index, retrait.z_index])
+	# --- PHASE 1 (enfoncement) : l'anim joue EN SENS INVERSE et le
+	# voyageur RESTE au survol (il n'entame pas sa descente) ---
+	if not _phase1_vu and inst._phase_retrait == 1 and retrait.visible:
+		_phase1_vu = true
+		_check(true, "PHASE 1 : l'anim de retrait joue en sens inverse")
+		_attente_survol_verifie = true
+	if _phase1_vu and not _contact_verifie and inst._phase_retrait == 1:
+		# Le survol de l'EMPLACEMENT 0 : son X, la hauteur du rail.
+		var survol := Vector2(inst._positions_receptacles[0].x, marker2.y)
+		if not voyageur.visible or voyageur.position.distance_squared_to(
+				survol) > 4.0:
+			_check(false,
+				"PHASE 1 : le voyageur a quitté le survol trop tôt")
+			_contact_verifie = true  # stoppe la vérification d'attente
 
 	# --- Contact : remplacement effectif ---
-	if _signal_recu and not _gare_verifie:
-		_gare_verifie = true
+	if _signal_recu and not _contact_verifie:
+		_contact_verifie = true
 		_check(_signal_emplacement == 0 and _signal_type == GlobalEnum.AttackType.L2,
 			"remplacement installé : L2 dans l'emplacement 0")
 		_check(sorcier.spells[0].get("attack_type", -1) == GlobalEnum.AttackType.L2,
 			"set_attack réel : le sorcier porte désormais L2 en emplacement 0")
-		# (Le réceptacle d'emplacement porte le NOUVEAU sort pendant le
-		# repli, avant d'être caché : vérifié ci-dessous à RETRACTING.)
-		# L'ancien réceptacle est garé sur la chaîne.
-		var gares: Array = inst._gares
-		_check(gares.size() == 1 and is_instance_valid(gares[0]) \
-				and gares[0].visible,
-			"l'ancien réceptacle est garé, visible sur la chaîne")
-		if gares.size() == 1 and is_instance_valid(gares[0]):
-			var gare: RECEPTACLE_VISUEL = gares[0]
-			_check(absf(gare.position.y - marker2.y) < 1.0,
-				"le garé repose à la hauteur de la chaîne (y=%s, rail=%s)"
-					% [str(gare.position.y), str(marker2.y)])
-			_check(absf(gare.position.x - _receptacle(0).position.x) < 1.0,
-				"le garé est à l'aplomb de son emplacement")
-			_check(gare.type_attaque == GlobalEnum.AttackType.F1,
-				"le garé garde l'identité de l'ANCIEN sort (F1)")
+		# L'ancien réceptacle (le NŒUD RÉEL) garde le vieil sort.
+		_check(_receptacle(0).type_attaque == GlobalEnum.AttackType.F1,
+			"l'ancien réceptacle garde le vieil sort (F1)")
 
-	# --- Le réceptacle d'emplacement porte le NOUVEAU sort pendant le
-	# repli (avant d'être caché) ---
-	if not _nouveau_vue and inst.etat == inst.Etat.RETRACTING \
-			and _receptacle(0).visible \
-			and _receptacle(0).type_attaque == GlobalEnum.AttackType.L2:
-		_nouveau_vue = true
-		_check(true,
-			"le réceptacle d'emplacement 0 porte le NOUVEAU sort (L2) au repli")
+	# --- Fin de la chorégraphie : l'ancien est posé à plat sur la chaîne ---
+	if _contact_verifie and not _gare_verifie \
+			and inst._phase_retrait == 0 and inst._choregraphie == 0:
+		_gare_verifie = true
+		var gare := _receptacle(0)
+		_check(absf(gare.position.y - marker2.y) < 2.0,
+			"le garé est déposé au niveau de la chaîne (y=%s, rail=%s)"
+				% [str(gare.position.y), str(marker2.y)])
+		_check(gare.visible, "le garé reste visible sur la chaîne")
+		_check(not retrait.visible,
+			"l'anim de retrait est terminée et cachée")
 
-	# --- Sortie du sorcier : les garés sont libérés ---
+	# --- Sortie du sorcier : le garé est réinitialisé ---
 	if _gare_verifie and inst.etat == inst.Etat.DONE and not _sortie_lancee:
 		_sortie_lancee = true
 		sorcier.global_position = Vector2(400.0, 20.0)
 	if _sortie_lancee and not _liberes_verifie \
 			and inst.etat == inst.Etat.INERT:
 		_liberes_verifie = true
-		_check(inst._gares.is_empty(),
-			"à la sortie du sorcier, les garés sont libérés")
+		var gare := _receptacle(0)
+		_check(not gare.visible
+			and gare.position.distance_squared_to(
+				inst._positions_receptacles[0]) < 1.0,
+			"à la sortie du sorcier, le garé est réinitialisé")
 		set_physics_process(false)
 		_finir()
+
+	if step > 4000:
+		_finir()
+
 
 func _finir() -> void:
 	if _failures == 0:

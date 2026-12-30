@@ -378,8 +378,8 @@ func _physics_process(_delta: float) -> void:
 		_check(not voyageur.visible,
 			"le voyageur a disparu (entré dans son emplacement)")
 		var r0 := _receptacle(0) as RECEPTACLE_VISUEL
-		_check(not r0.visible,
-			"les receptacles d'emplacement sont repliés (cachés) à la fin")
+		_check(r0.visible,
+			"le réceptacle garé (emplacement 0) reste sur la chaîne à la fin")
 		var lueurs_eteintes := true
 		for n in ["BoutonsLumiere/BoutonLumiere_fossil", "BoutonsLumiere/BoutonLumiere_energy",
 				"BoutonsLumiere/BoutonLumiere_tainted"]:

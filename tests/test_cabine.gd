@@ -38,6 +38,7 @@ var _parking_verifie := false
 var _marker1_verifie := false
 var _depart_glisse := 0.0
 var _chaine_verifie := false
+var _montee_chaine_verifie := false
 var _glisse_lance := false
 var _glisse_verifie := false
 var _y_sur_chaine := 0.0
@@ -236,6 +237,15 @@ func _physics_process(_delta: float) -> void:
 	# --- Glissement le long de la chaîne (chaîne animée) ---
 	var marker1: Vector2 = inst.get_node("Marker2D1").position
 	var marker2: Vector2 = inst.get_node("Marker2D2").position
+	if not _montee_chaine_verifie and voyageur.visible \
+			and not _marker1_verifie:
+		# Pendant la MONTÉE au marker 1, la chaîne s'anime aussi
+		# (c'est son mécanisme qui soulève le voyageur).
+		if chaine.is_playing() and chaine.speed_scale > 1.0:
+			_montee_chaine_verifie = true
+			_check(true,
+				"la chaîne s'anime pendant la montée au marker 1")
+
 	if not _marker1_verifie and voyageur.visible \
 			and voyageur.position.distance_squared_to(marker1) < 4.0:
 		_marker1_verifie = true

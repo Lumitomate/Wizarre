@@ -49,6 +49,7 @@ func _ready() -> void:
 	_spawner_attaques()
 	_spawner_effets_salles()
 	_spawner_explosion_impact()
+	_spawner_voile_porte()
 	# Les process sont coupés APRÈS l'ajout des enfants : les _ready ont
 	# tourné (animations armées, matériaux en place) mais rien n'évolue —
 	# seule la frame de rendu compte pour la compilation des shaders.
@@ -97,3 +98,23 @@ func _spawner_effets_salles() -> void:
 func _spawner_explosion_impact() -> void:
 	ImpactExplosion.spawn(self, get_viewport_rect().size * 0.5,
 		ImpactExplosion.rampe_pour_type(GlobalEnum.AttackType.G2))
+
+
+## Voile de transition de porte (door_veil.gdshader) : un ColorRect plein
+## écran sous une CanvasLayer dédiée. Couche négative : reste DERRIÈRE
+## l'écran-titre (opaque), tout en forçant la compilation du shader.
+func _spawner_voile_porte() -> void:
+	var couche := CanvasLayer.new()
+	couche.layer = -100
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var materiau := ShaderMaterial.new()
+	materiau.shader = preload("res://assets/shaders/door_veil.gdshader")
+	var taille := get_viewport_rect().size
+	materiau.set_shader_parameter("taille_ecran_px", taille)
+	materiau.set_shader_parameter("centre_px", taille * 0.5)
+	materiau.set_shader_parameter("rayon_px", 200.0)
+	rect.material = materiau
+	couche.add_child(rect)
+	add_child(couche)

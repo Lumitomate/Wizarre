@@ -470,17 +470,26 @@ func _lancer_transport(cible: Vector2, emplacement: int) -> void:
 	var longueur := dxy.length()
 	# Vitesse constante sur tout le trajet : la chaîne peut s'y caler.
 	var vitesse_voyageur := longueur / duree_glissement
+	# Sens du motif : celui du déplacement horizontal ; sans déplacement
+	# horizontal (montée pure), le motif va à gauche (sens du roulage
+	# qui suit vers le marker 2).
+	var sens_gauche := true if dxy.x == 0.0 else dxy.x < 0.0
 	_tween_chore = create_tween()
-	# Jambe verticale : le voyageur n'est pas encore porté par la
-	# chaîne, elle reste à l'arrêt.
+	var chaine_lancee := false
+	# Jambe verticale (la montée) : la chaîne s'anime aussi — c'est son
+	# mécanisme qui soulève le voyageur.
 	if absf(dxy.y) > 0.01:
+		_tween_chore.tween_callback(_demarrer_chaine.bind(
+			sens_gauche, vitesse_voyageur))
+		chaine_lancee = true
 		_tween_chore.tween_property(_receptacle, "position:y", cible.y,
 			duree_glissement * absf(dxy.y) / longueur)
 	# Jambe horizontale : la chaîne défile dans le MÊME sens que le
 	# voyageur, à sa vitesse exacte (play = motif vers la gauche).
 	if absf(dxy.x) > 0.01:
-		_tween_chore.tween_callback(_demarrer_chaine.bind(
-			dxy.x < 0.0, vitesse_voyageur))
+		if not chaine_lancee:
+			_tween_chore.tween_callback(_demarrer_chaine.bind(
+				sens_gauche, vitesse_voyageur))
 		_tween_chore.tween_property(_receptacle, "position:x", cible.x,
 			duree_glissement * absf(dxy.x) / longueur)
 	_tween_chore.finished.connect(_transport_termine, CONNECT_ONE_SHOT)

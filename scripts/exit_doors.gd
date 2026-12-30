@@ -2,6 +2,8 @@ extends Area2D
 
 signal shop_entered
 
+const DoorVeilScript = preload("res://scripts/door_veil.gd")
+
 ## Délai entre deux cycles de l'anim d'attente (« waiting energy ») :
 ## même règle que l'ascenseur (cf. map_1_elevator.gd).
 const DELAI_WAITING_ENERGY : float = 5.0
@@ -15,6 +17,15 @@ var _fading_player: Node2D = null
 ## Verrou : dès que shop_entered a été émis, la porte n'écoute plus rien
 ## (rien ne doit démarrer pendant la fenêtre de changement de scène)
 var _activated: bool = false
+
+## Voile de transition (voile noir percé d'un trou qui se referme sur la
+## porte) : démarre avec le fondu du sorcier, retarde l'émission de
+## shop_entered à la FIN du scaling down (t=0,8 s après l'entrée, contre
+## 0,6 s avant l'effet). Créé à la volée au premier fondu.
+var _voile: CanvasLayer = null
+## Fondu du sorcier validé (fin des 0,6 s). shop_entered n'est émis que
+## quand ce drapeau ET la fin du voile sont réunis.
+var _fade_valide: bool = false
 
 var _ouverture: AnimatedSprite2D
 var _waiting_energy_sprite: AnimatedSprite2D
@@ -63,7 +74,9 @@ func _on_area_2d_body_entered(body: Node2D) -> void:
 		return
 	if body.is_in_group("player_group"):
 		_fading_player = body
+		_fade_valide = false
 		body.start_exit_fade(_on_exit_fade_done)
+		_demarrer_voile()
 		# Un emplacement levé (sélection en boutique) se rabat dès le fondu de
 		# sortie : le sorcier quitte la boutique, les emplacements sont tous bas
 		# (en niveau, aucun emplacement n'est jamais sélectionné — sans effet).
@@ -75,6 +88,7 @@ func _on_area_2d_body_exited(body: Node2D) -> void:
 		# Le joueur peut avoir été libéré (mort) pendant son fondu
 		if is_instance_valid(body):
 			body.cancel_exit_fade()
+		_annuler_voile()
 		_fading_player = null
 
 ## Referme la porte : zone coupée, fondu en cours annulé, anim d'ouverture
@@ -88,6 +102,7 @@ func fermer() -> void:
 	$CollisionShape2D.set_deferred("disabled", true)
 	if _fading_player != null and is_instance_valid(_fading_player):
 		(_fading_player as Sorcerer).cancel_exit_fade()
+	_annuler_voile()
 	_fading_player = null
 	_arreter_attente()
 	_ouverture.stop()
@@ -126,4 +141,36 @@ func _on_exit_fade_done() -> void:
 	# doit démarrer avant le free de la scène, différé d'une frame)
 	$CollisionShape2D.set_deferred("disabled", true)
 	_arreter_attente()
-	shop_entered.emit()
+	# shop_entered n'est plus émis ici mais à la FIN du voile (0,2 s plus
+	# tard) : le joueur voit le trou se refermer sur la porte AVANT le
+	# changement de salle.
+	_fade_valide = true
+	_emettre_si_pret()
+
+
+## Démarre le voile de transition (créé à la volée au premier fondu). Le
+## cycle de vie du voile suit exactement celui du fondu : démarrage
+## ensemble à l'entrée du sorcier, annulation ensemble à sa sortie.
+func _demarrer_voile() -> void:
+	if _voile == null:
+		_voile = DoorVeilScript.new()
+		_voile.voile_termine.connect(_on_voile_termine)
+		add_child(_voile)
+	_fade_valide = false
+	_voile.demarrer(self)
+
+
+func _annuler_voile() -> void:
+	if _voile != null:
+		_voile.annuler()
+
+
+func _on_voile_termine() -> void:
+	_emettre_si_pret()
+
+
+## Émet shop_entered seulement quand le fondu du sorcier ET le voile sont
+## terminés (dans les timings nominal, le voile finit toujours en dernier).
+func _emettre_si_pret() -> void:
+	if _fade_valide and _voile != null and _voile.est_termine():
+		shop_entered.emit()

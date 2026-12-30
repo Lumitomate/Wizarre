@@ -108,6 +108,6 @@ func _test_integration_cabine() -> void:
 	if receptacle != null:
 		_verifier(not (receptacle.get_node("Icone") as AnimatedSprite2D).visible,
 			"icône cachée au repos dans la cabine")
-		_verifier(not receptacle.visible,
-			"le voyageur est caché au repos (il apparaît après l'explosion)")
+		_verifier(receptacle.visible and receptacle.munitions == 0,
+			"le voyageur est visible dès le début, vide (marron foncé)")
 	cabine.queue_free()

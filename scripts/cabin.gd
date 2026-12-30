@@ -201,8 +201,12 @@ func _ready() -> void:
 	# État de repos du réceptacle vitrine : pas encore d'attaque portée →
 	# icône cachée et pixels marron foncé (règle design, ticket #16) ;
 	# il passera « plein » quand l'attaque apparaît après l'explosion.
+	# Le voyageur est visible DÈS LE DÉBUT à sa place initiale : vide
+	# (pixels marron foncé, pas encore d'attaque) — l'explosion y fera
+	# apparaître l'icône et ses pixels passeront au plein.
 	_receptacle.set_attaque(-1)
-	_receptacle.visible = false
+	_receptacle.set_munitions(0)
+	_receptacle.visible = true
 	for receptacle in _receptacles:
 		receptacle.visible = false
 	_masquer_icones_panneau()

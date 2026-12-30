@@ -217,8 +217,10 @@ func _physics_process(_delta: float) -> void:
 			"l'objet disparaît pendant l'explosion")
 
 	# --- Le voyageur apparaît : PLEIN, icône de l'objet ---
+	# Le voyageur est visible dès le début (vide) : on attend qu'il soit
+	# PLEN et portant l'icône de l'objet (après l'explosion).
 	if not _voyageur_verifie and inst.etat == Cabin.Etat.OCCUPIED \
-			and voyageur.visible:
+			and voyageur.visible and voyageur.munitions == 4:
 		_voyageur_verifie = true
 		_check((voyageur.get_node("Icone") as AnimatedSprite2D).animation == "Icone_AtkL2",
 			"le voyageur porte l'icône de l'objet (L2)")

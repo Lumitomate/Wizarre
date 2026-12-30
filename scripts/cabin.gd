@@ -47,6 +47,11 @@ enum Etat { ACTIVE, OCCUPIED, CONFIRMING, INSTALLING, RETRACTING, DONE, INERT }
 
 const ReceptacleVisuel := preload("res://scripts/receptacle_visuel.gd")
 
+## Montée des réceptacles à l'entrée (comme les tubes de l'ancienne
+## cabine) : ils apparaissent d'autant plus bas SOUS leur position
+## d'éditeur et montent vers le haut jusqu'à l'atteindre.
+const SORTIE_RECEPTACLES := 25.0
+
 ## Durée du glissement des réceptacles qui sortent (et qui se replient) à
 ## l'entrée / à la sortie du sorcier.
 const DUREE_SORTIE_RECEPTACLES := 0.5
@@ -664,13 +669,13 @@ func _sortir_receptacles() -> Tween:
 			receptacle.visible = false
 			continue
 		receptacle.visible = true
-		receptacle.position = _positions_receptacles[i]
+		# Départ PLUS BAS (dans la machine), montée vers le haut comme
+		# les tubes de l'ancienne cabine ; l'arrivée = la position
+		# d'éditeur, celle que le voyageur rejoindra en descente.
+		receptacle.position = _positions_receptacles[i] \
+			+ Vector2(0.0, SORTIE_RECEPTACLES)
 		receptacle.set_attaque(sort.get("attack_type", -1))
 		receptacle.set_munitions(sorcier.energy_counts[i])
-		# Il reste À SA POSITION D'ÉDITEUR : c'est là que l'artiste veut
-		# le voir (sur la machine), et c'est là que le voyageur descendra
-		# le rejoindre. Le tween (mouvement nul) garde la chorégraphie et
-		# son décalage de gauche à droite.
 		t.tween_property(receptacle, "position", _positions_receptacles[i],
 			DUREE_SORTIE_RECEPTACLES).set_delay(float(i) * DECALAGE_RECEPTACLES)
 	_tweens_receptacles = [t]
@@ -681,7 +686,10 @@ func _replier_receptacles() -> Tween:
 	var t := create_tween()
 	t.set_parallel(true)
 	for i in range(3):
-		t.tween_property(_receptacles[i], "position", _positions_receptacles[i],
+		# Miroir de la montée : ils redescendent dans la machine avant
+		# de se cacher.
+		t.tween_property(_receptacles[i], "position",
+			_positions_receptacles[i] + Vector2(0.0, SORTIE_RECEPTACLES),
 			DUREE_SORTIE_RECEPTACLES)
 	t.chain().tween_callback(func() -> void:
 		for receptacle in _receptacles:

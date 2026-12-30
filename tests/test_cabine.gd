@@ -40,6 +40,7 @@ var _depart_glisse := 0.0
 var _chaine_verifie := false
 var _montee_chaine_verifie := false
 var _jauge_partielle_vue := false
+var _monte_bas_vue := false
 var _relache_lance := false
 var _relache_verifie := false
 var _relache_frame := 0
@@ -193,12 +194,19 @@ func _physics_process(_delta: float) -> void:
 		inst.appui_bouton(0, false)
 
 	# --- La porte est fermée : seuls les réceptacles AVEC sort
-	# apparaissent, À LEUR POSITION D'ÉDITEUR (pas de montée) ---
+	# apparaissent, EN MONTANT depuis la machine vers leur position
+	# d'éditeur (comme les tubes de l'ancienne cabine) ---
+	if not _monte_bas_vue and inst.etat == Cabin.Etat.OCCUPIED \
+			and _receptacle(0).visible \
+			and _receptacle(0).position.y > _positions_receptacles[0].y + 5.0:
+		_monte_bas_vue = true
 	if not _monte_verifie and inst.etat == Cabin.Etat.OCCUPIED \
 			and _receptacle(0).visible \
 			and _receptacle(0).position.distance_squared_to(
 				_positions_receptacles[0]) < 0.25:
 		_monte_verifie = true
+		_check(_monte_bas_vue,
+			"le réceptacle avec sort apparaît EN MONTANT (vu plus bas avant)")
 		_check((inst.get_node("BoutonsLumiere/BoutonLumiere_fossil/Icone") as AnimatedSprite2D).visible,
 			"le panneau apparaît à la fermeture de la porte")
 		_check(not _receptacle(1).visible,
@@ -209,9 +217,9 @@ func _physics_process(_delta: float) -> void:
 			and _receptacle(2).position.distance_squared_to(
 				_positions_receptacles[2]) < 0.25:
 		_monte2_verifie = true
-		_check(_receptacle(2).position.distance_squared_to(
-				_positions_receptacles[2]) < 0.25,
-			"le réceptacle avec sort reste à sa position d'éditeur (y=%s)"
+		_check(absf(_receptacle(2).position.y
+				- _positions_receptacles[2].y) < 0.5,
+			"le réceptacle avec sort monte jusqu'à sa position d'éditeur (y=%s)"
 				% str(_receptacle(2).position))
 
 	# --- L'explosion est AUTOMATIQUE (aucun appui n'a rien déclenché) ---

@@ -1,4 +1,6 @@
 extends Node
+
+const ReceptacleVisuel := preload("res://scripts/receptacle_visuel.gd")
 ## Test headless du bug rapporté : « quand je sors d'un shop, j'ai encore
 ## un emplacement soulevé alors qu'ils sont sensés être tous bas ».
 ##
@@ -99,8 +101,9 @@ func _physics_process(_delta: float) -> void:
 	# reçu l'objet.
 	if cabine != null and cabine.etat == Cabin.Etat.OCCUPIED \
 			and not _pressed \
-			and (cabine.get_node("Receptacle tainted") as Node2D).position.y \
-					< _positions_receptacles[2].y - 0.5:
+			and (cabine.get_node("Receptacle tainted") as ReceptacleVisuel).visible:
+		# Les réceptacles sortis sont désormais VISIBLES à leur position
+		# d'éditeur (plus de montée au-dessus du rail).
 		_pressed = true
 		cabine.appui_bouton(2, true)
 

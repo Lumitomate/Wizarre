@@ -223,6 +223,10 @@ var _garés_permanents: Array[Node2D] = []
 ## Phase de la chorégraphie de retrait : 0 = inactive, 1 = enfoncement
 ## (anim en sens inverse), 2 = remontée (anim en avant).
 var _phase_retrait := 0
+## Vrai pendant le gel de l'anim (stop + repositionnement de frame) :
+## le suivi et le gestionnaire de frame ne réagissent pas (sinon la
+## pause se re-déclenche et recurse à l'infini).
+var _fige_retrait := false
 
 var _emplacement_choisi := -1
 var _type_choisi := -1
@@ -733,7 +737,7 @@ func _on_retrait_anim_finie() -> void:
 
 
 func _on_retrait_frame_changed() -> void:
-	if _phase_retrait != 2:
+	if _fige_retrait or _phase_retrait != 2:
 		return
 	var emp := _emplacement_gare
 	if emp < 0:
@@ -746,8 +750,13 @@ func _on_retrait_frame_changed() -> void:
 	# STOP explicite (et non pause()) : la lecture ne peut pas atteindre
 	# la fin avant le contact — la reprise est forcée à la frame 9.
 	if _retrait.frame == 7 and _tween_chore == null:
+		# Gel : stop() remet la frame à 0 (frame_changed !) et le
+		# repositionnement à 7 la re-déclenche — sans ce garde, la pause
+		# se re-déclenche elle-même et recurse à l'infini.
+		_fige_retrait = true
 		_retrait.stop()
 		_retrait.frame = 7
+		_fige_retrait = false
 		_tween_chore = create_tween()
 		_tween_chore.tween_property(_receptacle, "position",
 			_positions_receptacles[emp], duree_descente)
